@@ -70,6 +70,8 @@ def test_dependent_claims_record_parent_claims():
     ("根据权利要求1至3中任一项所述的电池", [1, 2, 3]),
     ("根据权利要求2、5或7所述的电池", [2, 5, 7]),
     ("如权利要求3-5任一项所述的方法", [3, 4, 5]),
+    ("采用如权利要求1-3任一所述的材料", [1, 2, 3]),   # 真实专利 CN114314548B 的写法
+    ("根据权利要求2中任一所述的方法", [2]),
     ("一种电池，包括正极", []),
 ])
 def test_parse_parent_claims(body, expected):
@@ -162,3 +164,33 @@ def test_text_without_structure_falls_back_to_fixed():
 def test_office_action_uses_fixed_chunking_for_now():
     chunks = chunk_document(SAMPLE, "office_action")
     assert all(c.metadata["strategy"] == "fixed" for c in chunks)
+
+
+def test_title_glued_to_last_claim_is_trimmed():
+    """真实 PDF 里，说明书的发明名称夹在最后一条权利要求和「技术领域」之间"""
+    text = (
+        "1. 一种正极材料，包括磷酸铁锂。\n"
+        "2. 根据权利要求1所述的正极材料，其特征在于，粒径为200-500nm。\n"
+        "一种正极材料及其制备方法\n"
+        "技术领域\n"
+        "[0001] 本发明涉及电池领域。\n"
+    )
+    claims = [c for c in chunk_patent(text) if c.metadata["section"] == "claims"]
+    assert claims[-1].text.endswith("粒径为200-500nm。")
+    from patent_chunker import locate_units
+    s, e = locate_units(text)[("claim", 2)]
+    assert text[s:e].rstrip().endswith("500nm。")
+
+
+def test_noisy_pdf_text_end_to_end():
+    from doc_utils import clean_pdf_text
+    from tests.test_doc_utils import TestCleanPdfText
+    noisy = "1 . 一种正极材料， 包括磷酸铁锂。\n2 . 根据权利要求1所述的材料， 其特征在于， 碳含量为1 . 5wt%。\n" + TestCleanPdfText.NOISY.split("4 . ", 1)[1].split("\n", 1)[1]
+    chunks = chunk_patent(clean_pdf_text(noisy))
+    claims = [c for c in chunks if c.metadata["section"] == "claims"]
+    assert [c.metadata["claim_no"] for c in claims] == [1, 2]
+    assert "碳含量为1.5wt%。" in claims[1].text
+    assert not any("CN 100000001 B" in c.text or "页" in c.text for c in chunks)
+    covered = {n for c in chunks if c.metadata["section"] != "claims"
+               for n in range(c.metadata["para_start"], c.metadata["para_end"] + 1)}
+    assert covered == {1, 2}

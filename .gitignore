@@ -51,3 +51,6 @@ notes/
 
 # 评估运行结果（本地生成；合成样例的结果不能作为结论）
 evaluation/results/
+
+# 专利 PDF 原件（体积大，从 Google Patents 手动下载，按 evaluation/COLLECTING.md 重新获取）
+data/raw_pdfs/

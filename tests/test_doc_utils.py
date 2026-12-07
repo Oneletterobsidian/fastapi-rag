@@ -113,3 +113,48 @@ class TestParseDocument:
 
         with pytest.raises(ValueError, match="不支持的文件格式"):
             parse_document(str(file_path))
+
+
+class TestCleanPdfText:
+    """PDF 文本清洗。样例按真实 CN 专利 PDF（pypdf 提取）的噪声形态编写，内容是虚构的。"""
+
+    NOISY = (
+        "4 . 根据权利要求1所述的材料， 其特征在于， 粒径为0 . 1\u20110 . 8\u00b5m。\n"
+        "权\u3000利\u3000要\u3000求\u3000书 1/1 页\n"
+        "2\n"
+        "CN 100000001 B\n"
+        "一种正极材料\n"
+        "技术领域\n"
+        "[0001] 本发明涉及新能源材料及其制 备技术领域， 1C的放电容量140 . 5  mAh。\n"
+        "说\u3000明\u3000书 1/5 页\n"
+        "3\n"
+        "CN 100000001 B\n"
+        "[0002] 现有技术中的钛、 锆掺杂效果有限。\n"
+    )
+
+    def test_page_headers_and_page_numbers_removed(self):
+        from doc_utils import clean_pdf_text
+        cleaned = clean_pdf_text(self.NOISY)
+        assert "CN 100000001 B" not in cleaned
+        assert "1/1 页" not in cleaned and "1/5 页" not in cleaned
+        assert "\n2\n" not in cleaned and "\n3\n" not in cleaned
+
+    def test_split_numbers_and_cjk_spaces_rejoined(self):
+        from doc_utils import clean_pdf_text
+        cleaned = clean_pdf_text(self.NOISY)
+        assert "粒径为0.1-0.8\u00b5m" in cleaned          # 数字、不换行连字符
+        assert "140.5 mAh" in cleaned                       # 数字修复，多余空格合并
+        assert "制备技术领域，1C" in cleaned                # 中文之间、中文标点后的空格
+        assert "钛、锆" in cleaned
+
+    def test_structure_lines_are_kept(self):
+        """清洗不能破坏后续按行识别结构所依赖的东西"""
+        from doc_utils import clean_pdf_text
+        lines = clean_pdf_text(self.NOISY).splitlines()
+        assert "技术领域" in lines
+        assert any(l.startswith("4.") or l.startswith("4 .") for l in lines)
+        assert any(l.startswith("[0001]") for l in lines)
+
+    def test_english_words_keep_their_spaces(self):
+        from doc_utils import clean_pdf_text
+        assert clean_pdf_text("J. Goodenough reported LiFePO4") == "J. Goodenough reported LiFePO4"

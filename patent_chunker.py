@@ -34,7 +34,8 @@ _DESC_HEADER_LINE = re.compile(r"^\s*说\s*明\s*书\s*$")
 _PARA_MARK = re.compile(r"[\[【]\s*(\d{4})\s*[\]】]")
 _CLAIM_START = re.compile(r"(?m)^\s*(\d{1,3})\s*[.．、]\s*(?=\S)")
 _PARENT_REF = re.compile(
-    r"(?:根据|如)权利要求\s*([\d\s、,，或和及至到~\-－]+?)\s*(?:中任一项|中任意一项|任一项|中的任一项|所述)"
+    # 「任一」不带「项」的写法来自真实专利 CN114314548B：「如权利要求1-3任一所述的……」
+    r"(?:根据|如)权利要求\s*([\d\s、,，或和及至到~\-－]+?)\s*(?:中任一项|中任意一项|中的任一项|任一项|中任一|任一|所述)"
 )
 _SENTENCE_END = re.compile(r"(?<=[。；;！？])")
 
@@ -117,6 +118,16 @@ def _find_description_start(text: str) -> int:
     return min(candidates) if candidates else len(text)
 
 
+def _trim_claim_end(text: str, start: int, end: int, max_tail: int = 80) -> int:
+    """权利要求以「。」结尾。最后一条权利要求和说明书之间，PDF 里常夹着说明书的发明名称
+    （例如「钛、锆共掺杂碳包覆磷酸铁锂材料及其制备方法与应用」），会被误并进最后一条权利要求。
+    最后一个「。」之后如果只剩一小段文字，就把它截掉。"""
+    last = text.rfind("。", start, end)
+    if last >= 0 and 0 < len(text[last + 1:end].strip()) <= max_tail:
+        return last + 1
+    return end
+
+
 def _extract_claims(region: str) -> list[tuple[int, str]]:
     """只接受从 1 开始、连续递增的编号，避免把正文里的普通数字当成权利要求编号。"""
     starts = []
@@ -128,6 +139,7 @@ def _extract_claims(region: str) -> list[tuple[int, str]]:
     claims = []
     for i, (no, _, body_start) in enumerate(starts):
         end = starts[i + 1][1] if i + 1 < len(starts) else len(region)
+        end = _trim_claim_end(region, body_start, end)
         body = _join_lines(region[body_start:end].splitlines())
         if body:
             claims.append((no, body))
@@ -227,6 +239,11 @@ def _paragraph_chunks(paragraphs: list[tuple[int, str, str]], max_chars: int) ->
     return chunks
 
 
+def extract_claims(text: str) -> list[tuple[int, str]]:
+    """返回 [(权利要求编号, 权利要求正文)]，规则和切分完全一致。构建评估集时用来取权利要求 1。"""
+    return _extract_claims(text[:_find_description_start(text)])
+
+
 # ---------------- 评估用：原文中每个单元的位置 ----------------
 
 def locate_units(text: str) -> dict[tuple[str, int], tuple[int, int]]:
@@ -245,7 +262,7 @@ def locate_units(text: str) -> dict[tuple[str, int], tuple[int, int]]:
             expected += 1
     for i, (no, s) in enumerate(starts):
         e = starts[i + 1][1] if i + 1 < len(starts) else desc_start
-        units[("claim", no)] = (s, e)
+        units[("claim", no)] = (s, _trim_claim_end(text, s, e))
 
     marks = list(_PARA_MARK.finditer(text, desc_start))
     for i, m in enumerate(marks):
