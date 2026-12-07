@@ -39,6 +39,7 @@ import numpy as np
 
 from doc_utils import parse_document, split_text_spans
 from embedding_config import EMBED_MODEL_NAME, QUERY_INSTRUCTION
+from evaluation.build_dataset import root_of
 from patent_chunker import DEFAULT_MAX_CHARS, chunk_patent, locate_units
 
 DEFAULT_KS = (1, 3, 5, 10)
@@ -141,6 +142,23 @@ def search(index: StrategyIndex, query_vec: np.ndarray, k: int, only_pub: str | 
     return [(int(candidates[i]), float(1 - sims[i])) for i in order]
 
 
+def rank_documents(index: StrategyIndex, query_vec: np.ndarray, exclude_roots=()) -> list[tuple[str, float]]:
+    """文献级排序：每篇文献取它最相似的那一块作为文献得分（max-pooling），按距离从近到远。
+
+    同一件申请的 A、B 版按 root 合并成一篇。exclude_roots 用来排除查询专利自己。
+    """
+    sims = index.vectors @ query_vec
+    exclude = set(exclude_roots)
+    ranked, seen = [], set()
+    for i in np.argsort(-sims):
+        root = root_of(index.chunks[i].publication_number)
+        if root in exclude or root in seen:
+            continue
+        seen.add(root)
+        ranked.append((root, float(1 - sims[i])))
+    return ranked
+
+
 def score_ranking(ranked_units: list[frozenset], relevant: set, ks=DEFAULT_KS,
                   chunk_lengths: list[int] | None = None) -> dict:
     """纯函数：给定前若干个块各自覆盖的单元，算 Recall@k、Hit@k、Precision@k、MRR。
@@ -203,6 +221,10 @@ def validate(corpus: list[dict], items: list[dict]) -> list[str]:
         flt = item.get("filter_publication_number")
         if flt and flt not in located:
             problems.append(f"{item['id']}：过滤条件里的 {flt} 不在语料里")
+        if item.get("level") == "document":
+            for ev in item.get("evidence", []):
+                if ev["publication_number"] not in located:
+                    problems.append(f"{item['id']}：语料里没有 {ev['publication_number']}")
     return problems
 
 
@@ -217,9 +239,8 @@ def _summary(rows: list[dict], ks) -> dict:
         out[f"hit_rate@{k}"] = round(hits / n, 4) if n else None
         out[f"recall@{k}"] = round(statistics.fmean(r["scores"][f"recall@{k}"] for r in rows), 4) if n else None
         out[f"precision@{k}"] = round(statistics.fmean(r["scores"][f"precision@{k}"] for r in rows), 4) if n else None
-        out[f"avg_context_chars@{k}"] = (
-            round(statistics.fmean(r["scores"][f"context_chars@{k}"] for r in rows), 1) if n else None
-        )
+        if n and all(f"context_chars@{k}" in r["scores"] for r in rows):
+            out[f"avg_context_chars@{k}"] = round(statistics.fmean(r["scores"][f"context_chars@{k}"] for r in rows), 1)
     out["mrr"] = round(statistics.fmean(r["scores"]["mrr"] for r in rows), 4) if n else None
     # 阈值校准用：最近的相关块距离 vs 排在最前的无关块距离
     rel = [r["best_relevant_distance"] for r in rows if r["best_relevant_distance"] is not None]
@@ -248,8 +269,11 @@ def evaluate(corpus, items, embedder, strategies=("fixed", "structural"), ks=DEF
 
     for strategy in strategies:
         index = build_index(strategy, corpus, embedder)
-        rows = []
+        rows, doc_rows = [], []
         for item, qv in zip(items, query_vecs):
+            if item.get("level") == "document":
+                doc_rows.append(_document_row(index, item, qv, ks))
+                continue
             relevant = evidence_units(item)
             # 多取一些，用来找「排在最前的无关块」的距离
             ranked = search(index, qv, k_max * 3, item.get("filter_publication_number"))
@@ -278,7 +302,31 @@ def evaluate(corpus, items, embedder, strategies=("fixed", "structural"), ks=DEF
             "by_scenario": {s: _summary([r for r in rows if r["scenario"] == s], ks) for s in scenarios},
             "items": rows,
         }
+        if doc_rows:
+            report["strategies"][strategy]["document_level"] = {
+                "overall": _summary(doc_rows, ks),
+                "items": doc_rows,
+            }
     return report
+
+
+def _document_row(index: StrategyIndex, item: dict, qv: np.ndarray, ks) -> dict:
+    """文献级的一道题：标准答案是若干篇文献（按 root），看它们在文献排序里排第几。"""
+    k_max = max(ks)
+    relevant = {root_of(e["publication_number"]) for e in item["evidence"]}
+    ranked = rank_documents(index, qv, item.get("exclude_roots", ()))
+    rel_d = [d for r, d in ranked if r in relevant]
+    irr_d = [d for r, d in ranked if r not in relevant]
+    return {
+        "id": item["id"],
+        "scenario": item.get("scenario"),
+        "query_publication_number": item.get("query_publication_number"),
+        "evidence": sorted(relevant),
+        "scores": score_ranking([frozenset({r}) for r, _ in ranked[:k_max]], relevant, ks),
+        "best_relevant_distance": round(min(rel_d), 4) if rel_d else None,
+        "best_irrelevant_distance": round(min(irr_d), 4) if irr_d else None,
+        "top": [{"doc": r, "distance": round(d, 4), "relevant": r in relevant} for r, d in ranked[:k_max]],
+    }
 
 
 def _git_state() -> dict:
@@ -336,11 +384,16 @@ def main(argv=None) -> int:
     out.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
 
     for name, s in report["strategies"].items():
-        o = s["overall"]
-        print(f"\n[{name}] {s['chunk_count']} 块 | MRR {o['mrr']:.3f}")
-        for k in ks:
-            print(f"  @{k}: Hit {o[f'hit@{k}']}  Recall {o[f'recall@{k}']:.3f}  "
-                  f"Precision {o[f'precision@{k}']:.3f}  平均上下文 {o[f'avg_context_chars@{k}']:.0f} 字")
+        print(f"\n[{name}] {s['chunk_count']} 块")
+        levels = [("段落级", s["overall"])] if s["overall"]["n"] else []
+        if "document_level" in s:
+            levels.append(("文献级", s["document_level"]["overall"]))
+        for level_name, o in levels:
+            print(f"  {level_name}（{o['n']} 题） MRR {o['mrr']:.3f}")
+            for k in ks:
+                ctx = f"  平均上下文 {o[f'avg_context_chars@{k}']:.0f} 字" if f"avg_context_chars@{k}" in o else ""
+                print(f"    @{k}: Hit {o[f'hit@{k}']}  Recall {o[f'recall@{k}']:.3f}  "
+                      f"Precision {o[f'precision@{k}']:.3f}{ctx}")
     print(f"\n详细结果：{out}")
     return 0
 

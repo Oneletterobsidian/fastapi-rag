@@ -158,3 +158,60 @@ def test_filter_restricts_search_to_one_document(sample):
         for row, item in zip(s["items"], b_items):
             assert all(t["label"].startswith(item["filter_publication_number"]) or t["label"] == "（无单元）"
                        for t in row["top"])
+
+
+# ---------------- 文献级 ----------------
+
+def _fake_index(rows):
+    """rows: [(公开号, 向量)]，直接构造索引，不经过切分和 embedding。"""
+    from evaluation.retrieval_eval import IndexedChunk, StrategyIndex
+    idx = StrategyIndex("fake", {})
+    idx.chunks = [IndexedChunk(pub, "t", frozenset(), pub) for pub, _ in rows]
+    idx.vectors = np.asarray([v for _, v in rows], dtype=np.float32)
+    return idx
+
+
+def test_rank_documents_max_pools_chunks_merges_a_b_and_excludes_query():
+    from evaluation.retrieval_eval import rank_documents
+    idx = _fake_index([
+        ("CN100000001B", [1.0, 0.0]),     # 查询专利自己：必须被排除
+        ("CN100000010A", [0.6, 0.8]),
+        ("CN100000010B", [0.9, 0.436]),   # 同一件申请的 B 版：和 A 版合并，取更近的一块
+        ("CN100000020A", [0.8, 0.6]),
+        ("CN100000020A", [0.0, 1.0]),     # 同一篇的另一块，更远，不影响排名
+    ])
+    ranked = rank_documents(idx, np.array([1.0, 0.0], dtype=np.float32), exclude_roots=["CN100000001"])
+    assert [r for r, _ in ranked] == ["CN100000010", "CN100000020"]
+    assert ranked[0][1] == pytest.approx(0.1, abs=1e-3)
+
+
+def test_document_level_items_are_scored_separately(sample):
+    corpus, items = sample
+    doc_items = [{
+        "id": "D-001", "scenario": "B-doc", "level": "document",
+        "query": "一种锂电池隔膜，包括聚乙烯基膜，表面涂覆氧化铝陶瓷涂层",
+        "exclude_roots": [],
+        "evidence": [{"publication_number": "CN000000002A"}],
+    }]
+    assert validate(corpus, doc_items) == []
+    report = evaluate(corpus, items + doc_items, ToyEmbedder(), ks=(1, 3))
+    for s in report["strategies"].values():
+        assert s["overall"]["n"] == len(items)                 # 段落级不受影响
+        d = s["document_level"]["overall"]
+        assert d["n"] == 1 and d["hit@3"] == "1/1"            # 语料只有 2 篇，前 3 一定包含
+        assert "avg_context_chars@1" not in d
+
+
+def test_validate_document_level_evidence_must_exist(sample):
+    corpus, _ = sample
+    bad = [{"id": "D-9", "query": "q", "level": "document", "evidence": [{"publication_number": "CN404A"}]}]
+    assert any("没有 CN404A" in p for p in validate(corpus, bad))
+
+
+def test_experiment_runner_builds_comparison_table():
+    from evaluation.run_experiments import run
+    md, full = run([SAMPLE_SET], ToyEmbedder())
+    table_rows = [l for l in md.splitlines() if l.startswith("| 段落级")]
+    assert len(table_rows) == 4                      # 2 种切分 × 2 种查询前缀
+    assert "条件" in md and "合成样例" in md          # 表头带测试条件
+    assert set(full["results"][str(SAMPLE_SET)]) == {"instruction", "no_instruction"}

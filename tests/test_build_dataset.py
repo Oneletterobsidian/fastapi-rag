@@ -97,3 +97,24 @@ def test_build_skips_queries_below_min_cited_and_problem_docs():
     assert eval_set["items"] == []
     assert [q["query"] for q in report["queries"]] == ["CN100000003B"]   # 列出了，但有问题，不生成题目
     assert "CN100000003B" not in {c["publication_number"] for c in eval_set["corpus"]}
+
+
+def test_warnings_keep_document_in_corpus():
+    """没有段落号只是提醒：文献级评估不需要段落号，文档仍然进语料"""
+    old = _rec("CN101000001A", "A", warnings=["没有段落号"])
+    eval_set, report = build([old], "raw_pdfs", min_cited=2)
+    assert [c["publication_number"] for c in eval_set["corpus"]] == ["CN101000001A"]
+    assert report["with_warnings"] == [{"file": "CN101000001A.pdf", "warnings": ["没有段落号"]}]
+
+
+def test_queries_restricts_which_patents_become_questions():
+    """被引用的对比文件本身也可能是授权专利、首页也有 (56)，不能让它也变成题目"""
+    records = [
+        _rec("CN100000001B", "B", cited=["CN100000010", "CN100000011"]),
+        _rec("CN100000010B", "B", cited=["CN100000077", "CN100000078"]),   # 对比文件，自己也有 (56)
+        _rec("CN100000011A", "A"),
+    ]
+    eval_set, report = build(records, "raw_pdfs", min_cited=2, query_filter={"CN100000001B"})
+    assert [q["query"] for q in report["queries"]] == ["CN100000001B"]
+    assert [i["query_publication_number"] for i in eval_set["items"]] == ["CN100000001B"]
+    assert report["to_download"] == []

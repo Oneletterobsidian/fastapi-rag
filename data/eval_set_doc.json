@@ -1,0 +1,478 @@
+{
+  "description": "文献级评估集：审查员引用的 CN 对比文件（授权文本首页 (56)），由 build_dataset.py 生成",
+  "corpus": [
+    {
+      "publication_number": "CN101152961A",
+      "root": "CN101152961",
+      "kind": "A",
+      "path": "raw_pdfs/CN101152961A.pdf",
+      "doc_type": "patent"
+    },
+    {
+      "publication_number": "CN102082264B",
+      "root": "CN102082264",
+      "kind": "B",
+      "path": "raw_pdfs/CN102082264B.pdf",
+      "doc_type": "patent"
+    },
+    {
+      "publication_number": "CN102427130B",
+      "root": "CN102427130",
+      "kind": "B",
+      "path": "raw_pdfs/CN102427130B.pdf",
+      "doc_type": "patent"
+    },
+    {
+      "publication_number": "CN102569794B",
+      "root": "CN102569794",
+      "kind": "B",
+      "path": "raw_pdfs/CN102569794B.pdf",
+      "doc_type": "patent"
+    },
+    {
+      "publication_number": "CN102593452A",
+      "root": "CN102593452",
+      "kind": "A",
+      "path": "raw_pdfs/CN102593452A.pdf",
+      "doc_type": "patent"
+    },
+    {
+      "publication_number": "CN102674291A",
+      "root": "CN102674291",
+      "kind": "A",
+      "path": "raw_pdfs/CN102674291A.pdf",
+      "doc_type": "patent"
+    },
+    {
+      "publication_number": "CN102881904A",
+      "root": "CN102881904",
+      "kind": "A",
+      "path": "raw_pdfs/CN102881904A.pdf",
+      "doc_type": "patent"
+    },
+    {
+      "publication_number": "CN103515594B",
+      "root": "CN103515594",
+      "kind": "B",
+      "path": "raw_pdfs/CN103515594B.pdf",
+      "doc_type": "patent"
+    },
+    {
+      "publication_number": "CN103794789B",
+      "root": "CN103794789",
+      "kind": "B",
+      "path": "raw_pdfs/CN103794789B.pdf",
+      "doc_type": "patent"
+    },
+    {
+      "publication_number": "CN104577119B",
+      "root": "CN104577119",
+      "kind": "B",
+      "path": "raw_pdfs/CN104577119B.pdf",
+      "doc_type": "patent"
+    },
+    {
+      "publication_number": "CN104681795B",
+      "root": "CN104681795",
+      "kind": "B",
+      "path": "raw_pdfs/CN104681795B.pdf",
+      "doc_type": "patent"
+    },
+    {
+      "publication_number": "CN104716320B",
+      "root": "CN104716320",
+      "kind": "B",
+      "path": "raw_pdfs/CN104716320B.pdf",
+      "doc_type": "patent"
+    },
+    {
+      "publication_number": "CN105702954A",
+      "root": "CN105702954",
+      "kind": "A",
+      "path": "raw_pdfs/CN105702954A.pdf",
+      "doc_type": "patent"
+    },
+    {
+      "publication_number": "CN105789620A",
+      "root": "CN105789620",
+      "kind": "A",
+      "path": "raw_pdfs/CN105789620A.pdf",
+      "doc_type": "patent"
+    },
+    {
+      "publication_number": "CN105826536B",
+      "root": "CN105826536",
+      "kind": "B",
+      "path": "raw_pdfs/CN105826536B.pdf",
+      "doc_type": "patent"
+    },
+    {
+      "publication_number": "CN105990562B",
+      "root": "CN105990562",
+      "kind": "B",
+      "path": "raw_pdfs/CN105990562B.pdf",
+      "doc_type": "patent"
+    },
+    {
+      "publication_number": "CN106129337B",
+      "root": "CN106129337",
+      "kind": "B",
+      "path": "raw_pdfs/CN106129337B.pdf",
+      "doc_type": "patent"
+    },
+    {
+      "publication_number": "CN106229505B",
+      "root": "CN106229505",
+      "kind": "B",
+      "path": "raw_pdfs/CN106229505B.pdf",
+      "doc_type": "patent"
+    },
+    {
+      "publication_number": "CN106252620B",
+      "root": "CN106252620",
+      "kind": "B",
+      "path": "raw_pdfs/CN106252620B.pdf",
+      "doc_type": "patent"
+    },
+    {
+      "publication_number": "CN106340639B",
+      "root": "CN106340639",
+      "kind": "B",
+      "path": "raw_pdfs/CN106340639B.pdf",
+      "doc_type": "patent"
+    },
+    {
+      "publication_number": "CN106997975B",
+      "root": "CN106997975",
+      "kind": "B",
+      "path": "raw_pdfs/CN106997975B.pdf",
+      "doc_type": "patent"
+    },
+    {
+      "publication_number": "CN107093732B",
+      "root": "CN107093732",
+      "kind": "B",
+      "path": "raw_pdfs/CN107093732B.pdf",
+      "doc_type": "patent"
+    },
+    {
+      "publication_number": "CN107768613A",
+      "root": "CN107768613",
+      "kind": "A",
+      "path": "raw_pdfs/CN107768613A.pdf",
+      "doc_type": "patent"
+    },
+    {
+      "publication_number": "CN108011104A",
+      "root": "CN108011104",
+      "kind": "A",
+      "path": "raw_pdfs/CN108011104A.pdf",
+      "doc_type": "patent"
+    },
+    {
+      "publication_number": "CN108183234B",
+      "root": "CN108183234",
+      "kind": "B",
+      "path": "raw_pdfs/CN108183234B.pdf",
+      "doc_type": "patent"
+    },
+    {
+      "publication_number": "CN108258237A",
+      "root": "CN108258237",
+      "kind": "A",
+      "path": "raw_pdfs/CN108258237A.pdf",
+      "doc_type": "patent"
+    },
+    {
+      "publication_number": "CN109103433B",
+      "root": "CN109103433",
+      "kind": "B",
+      "path": "raw_pdfs/CN109103433B.pdf",
+      "doc_type": "patent"
+    },
+    {
+      "publication_number": "CN109192953B",
+      "root": "CN109192953",
+      "kind": "B",
+      "path": "raw_pdfs/CN109192953B.pdf",
+      "doc_type": "patent"
+    },
+    {
+      "publication_number": "CN109244391B",
+      "root": "CN109244391",
+      "kind": "B",
+      "path": "raw_pdfs/CN109244391B.pdf",
+      "doc_type": "patent"
+    },
+    {
+      "publication_number": "CN109860572B",
+      "root": "CN109860572",
+      "kind": "B",
+      "path": "raw_pdfs/CN109860572B.pdf",
+      "doc_type": "patent"
+    },
+    {
+      "publication_number": "CN109920989B",
+      "root": "CN109920989",
+      "kind": "B",
+      "path": "raw_pdfs/CN109920989B.pdf",
+      "doc_type": "patent"
+    },
+    {
+      "publication_number": "CN110970605A",
+      "root": "CN110970605",
+      "kind": "A",
+      "path": "raw_pdfs/CN110970605A.pdf",
+      "doc_type": "patent"
+    },
+    {
+      "publication_number": "CN113054174A",
+      "root": "CN113054174",
+      "kind": "A",
+      "path": "raw_pdfs/CN113054174A.pdf",
+      "doc_type": "patent"
+    },
+    {
+      "publication_number": "CN114314548B",
+      "root": "CN114314548",
+      "kind": "B",
+      "path": "raw_pdfs/CN114314548B.pdf",
+      "doc_type": "patent"
+    },
+    {
+      "publication_number": "CN114538404B",
+      "root": "CN114538404",
+      "kind": "B",
+      "path": "raw_pdfs/CN114538404B.pdf",
+      "doc_type": "patent"
+    },
+    {
+      "publication_number": "CN114597376B",
+      "root": "CN114597376",
+      "kind": "B",
+      "path": "raw_pdfs/CN114597376B.pdf",
+      "doc_type": "patent"
+    },
+    {
+      "publication_number": "CN114620703B",
+      "root": "CN114620703",
+      "kind": "B",
+      "path": "raw_pdfs/CN114620703B.pdf",
+      "doc_type": "patent"
+    },
+    {
+      "publication_number": "CN115231543A",
+      "root": "CN115231543",
+      "kind": "A",
+      "path": "raw_pdfs/CN115231543A.pdf",
+      "doc_type": "patent"
+    },
+    {
+      "publication_number": "CN115744860B",
+      "root": "CN115744860",
+      "kind": "B",
+      "path": "raw_pdfs/CN115744860B.pdf",
+      "doc_type": "patent"
+    }
+  ],
+  "items": [
+    {
+      "id": "D-001",
+      "scenario": "B-doc",
+      "level": "document",
+      "query": "一种磷酸铁锂/碳包覆的核壳型磷酸锰铁锂复合正极材料，其特征在于，所述复合正极材料组成通式为LiMn xFe1-xPO4/LiMn yFe1-yPO4/LiFePO 4/C，其中，核材料的组成通式为：LiMnxFe1-xPO4，壳层材料的组成通式为LiMnyFe1-yPO4，包覆层材料的组成通式为LiFePO4/C，并且，0.8≤x≤0.9，0.2≤y≤0.4，同时，核材料所占重量百分数为60～80％，壳层材料所占重量百分数为15～30％，包覆层材料中磷酸铁锂所占重量百分数为3～7％，包覆层材料中碳所占重量百分数为2～3％；其中，所述磷酸铁锂/碳包覆的核壳型磷酸锰铁锂复合正极材料的制备方法包括以下步骤：(1)结晶性MnxFe1-xPO4无水化合物：按Mn:Fe的摩尔比为x:1-x称取锰源、铁源，混合在乙醇中，搅拌的同时加入H3PO4溶液，在30℃下反应4～7h后得到灰绿色的沉淀，将产物进行抽滤、洗涤，于80℃真空干燥24h后，在保护性气氛下，于650～800℃温度下焙烧10～20h，得到结晶性MnxFe1-xPO4无水化合物；(2)核壳型磷酸锰铁锂：将步骤(1)结晶性MnxFe1-xPO4无水化合物与锰源、铁源、磷源和锂源按化学计量比混合在去离子水中，搅拌均匀形成悬浊液后转移至水热反应釜中，在150～200℃的烘箱中反应8～15h，产物进行抽滤、洗涤，于80℃下烘24h后，在保护性气氛下，于650～800℃温度下焙烧5～10h，得到结晶性核壳型磷酸锰铁锂粒子；(3)磷酸铁锂/碳包覆的核壳型磷酸锰铁锂：将步骤(2)核壳型磷酸锰铁锂粒子加入到一定量的氢氧化锂水溶液中，搅拌分散的同时滴入与氢氧化锂等摩尔量的铁源和磷源，再加入碳源，快速搅拌10～60min后，转移到水热反应釜中，在150～200℃的烘箱中反应5～8h，将产物进行抽滤、洗涤，于80℃下烘24h后，在保护性气氛下，于650～800℃温度下焙烧3～8h，得到磷酸铁锂/碳包覆的核壳型磷酸锰铁锂复合正极材料；上述各物质的化学计量比按通式LiMn xFe1-xPO4/LiMnyFe1-yPO4/LiFePO4/C来确定，其中，0.8≤x≤0.9，0.2≤y≤0.4，LiMnxFe1-xPO4所占重量百分数为60～80％，LiMnyFe1-yPO4所占重量百分数为15～30％，LiFePO4/C中磷酸铁锂所占重量百分数为3～7％，LiFePO4/C中碳所占重量百分数为2～3％。",
+      "query_publication_number": "CN106340639B",
+      "exclude_roots": [
+        "CN106340639"
+      ],
+      "evidence": [
+        {
+          "publication_number": "CN103515594B"
+        },
+        {
+          "publication_number": "CN103794789B"
+        },
+        {
+          "publication_number": "CN104577119B"
+        },
+        {
+          "publication_number": "CN105990562B"
+        }
+      ],
+      "cited_total": 4,
+      "cited_in_corpus": 4,
+      "note": "标准答案来自授权公告文本首页「(56)对比文件」中的 CN 文献；查询为授权版权利要求 1"
+    },
+    {
+      "id": "D-002",
+      "scenario": "B-doc",
+      "level": "document",
+      "query": "一种制造用于锂电池正极材料的磷酸铁锂/碳纳米管纳米复合材料的制备方法，该复合材料由磷酸铁锂核和碳纳米管壳组成，其中磷酸铁锂颗粒为橄榄石结构，其二次粒径为0.2微米-10微米；所述碳纳米管包裹在磷酸铁锂表面，碳纳米管的管径为2纳米-20纳米，碳纳米管的内径为1纳米 -10纳米，该碳纳米管的长度为100纳米-1000纳米，其特征在于包括如下步骤：步骤(1)：催化剂负载磷酸铁锂浆料的制备将锂盐、磷盐、铁盐按摩尔比Li：P：Fe＝1：1：1称量，同时加入铁、镍、钼、镁盐类中一种或多种催化剂前驱体，铁、镍的摩尔含量为2％-20％，钼的摩尔含量为2％-15％，镁的摩尔含量为25％-90％；将各组分在溶剂中充分搅拌均匀，并用碱调节pH值，然后加入到水热反应釜中升温至300℃-800℃反应1h-24h，制得催化剂负载磷酸铁锂浆料；步骤(2)：磷酸铁锂/碳纳米管纳米复合材料的制备将催化剂负载磷酸铁锂浆料通过喷雾设备在化学气相沉积设备(CVD)上方雾化，雾化后的液滴粒径为1微米-100微米，雾化后的液滴进入高温反应区，温度为600℃-700℃，以惰性气作载气在CVD下方通入甲烷、乙醇、乙炔、乙烯中的一种或几种作为碳源，碳源的通入流量为200SCCM-4000SCCM，控制催化剂负载磷酸铁锂前驱体浆料在CVD高温区停留的时间2h- 8h，CVD过程的反应时间由高压气流控制在20s-20min，CVD下方得到磷酸铁锂/碳纳米管纳米复合材料。",
+      "query_publication_number": "CN107093732B",
+      "exclude_roots": [
+        "CN107093732"
+      ],
+      "evidence": [
+        {
+          "publication_number": "CN105789620A"
+        },
+        {
+          "publication_number": "CN102427130B"
+        }
+      ],
+      "cited_total": 2,
+      "cited_in_corpus": 2,
+      "note": "标准答案来自授权公告文本首页「(56)对比文件」中的 CN 文献；查询为授权版权利要求 1"
+    },
+    {
+      "id": "D-003",
+      "scenario": "B-doc",
+      "level": "document",
+      "query": "一种氮参杂碳包覆磷酸铁锂复合材料的制备方法，其特征在于：具体包括如下步骤：步骤（一）制备球形磷酸铁：(1)将二价铁源与水配制成含铁量为8～10％的二价铁源溶液，将磷源与水配制成含磷量为5～8％磷源溶液；(2)将配制好的二价铁源溶液、磷源溶液、氧化剂和沉淀剂同时加至反应釜内，反应釜的搅拌转速为550～600rpm，体系的p H值控制在8～9范围内，反应温度控制在90～100℃，反应时间为5～8h，充分反应后研磨后得到二水磷酸铁料浆，通过热干空气气流喷雾干燥得到球形磷酸铁；步骤（二）制备磷酸铁锂前驱体：分别称取磷酸铁、锂源、碳源和表面活性剂，加入无水乙醇，球料质量比为3 ∶ 1，浆料固含量为50～60％，混合均匀后进行以650～800rpm转速球磨8～10h，然后在90～100℃真空干燥得到磷酸铁锂前驱体粉；步骤（三）制备有机氮源包覆液：将导电剂和有机溶剂加入到反应容器中，超声分散1～2h形成悬浊液，加入有机氮源，继续超声1～2h，加入氨水调节溶液pH至8～9，继续超声1～2h，反应容器密封，并放置于烘箱中，在180～220℃下反应24～36h，即得有机氮源包覆液；步骤（四）制备氮参杂碳包覆磷酸铁锂：将磷酸铁锂前驱体材料粉碎后，加入到有机氮源包覆液中浸泡，其中磷酸铁锂前驱体和有机氮源固体的质量比为1:0.1～0.3，进行包覆，并经过湿法研磨混合分散5～8h，喷雾干燥得到机氮源包覆磷酸铁锂前驱体粉末，将物料置于N2保护下的管式马弗炉中烧结，冷却后过筛即得高容量高压实密度的氮参杂碳包覆磷酸铁锂复合材料。",
+      "query_publication_number": "CN109103433B",
+      "exclude_roots": [
+        "CN109103433"
+      ],
+      "evidence": [
+        {
+          "publication_number": "CN106129337B"
+        },
+        {
+          "publication_number": "CN108183234B"
+        },
+        {
+          "publication_number": "CN102593452A"
+        },
+        {
+          "publication_number": "CN108258237A"
+        }
+      ],
+      "cited_total": 4,
+      "cited_in_corpus": 4,
+      "note": "标准答案来自授权公告文本首页「(56)对比文件」中的 CN 文献；查询为授权版权利要求 1"
+    },
+    {
+      "id": "D-004",
+      "scenario": "B-doc",
+      "level": "document",
+      "query": "一种高倍率球形磷酸铁锂碳复合纳米正极材料的制备方法，其特征在于，具体包括如下步骤：(1)配料研磨：按比例称取原料磷酸铁、锂源、碳源A、金属氧化物添加剂、分散剂；其中：锂源中的Li元素的质量为磷酸铁质量的6.0％～8.0％；碳源A的质量为磷酸铁质量的0.3％～12.5％；金属氧化物添加剂的质量为磷酸铁质量的0.5％～5.0％；分散剂的质量为磷酸铁质量的0.2％～1.5％；研磨过程具体是首先将原料中加入纯水，粗磨1h得到料浆A，然后将浆料A进行超细磨3～6h，得到含粒度D50为50～100nm的一次颗粒的浆料B，并控制浆料B的固含量为35％～50％；(2)喷雾干燥造粒：将步骤(1)得到的料浆进行喷雾干燥造粒得前驱体粉料，前驱体粉料粒度为1 μ m～10 μ m；(3)热处理：将步骤(2)制得的前驱体粉料放入回转炉中热处理反应，梯度烧结升温过程如下：120℃烧结2h，450℃烧结4h，530℃烧结2h，然后升温至最高反应温度650℃～850℃条件下反应8～15h，升温速度为3℃/min；同时热处理过程中通入有机碳源溶液和惰性气体，所述有机碳源溶液为碳源B溶于有机溶剂形成的溶液，碳源B的质量为磷酸铁质量的1.0％～15％，该有机碳源溶液中碳源B的质量浓度为5％～15％；待反应完成后，得高倍率磷酸铁锂正极材料，所述高倍率球形磷酸铁锂碳复合正极材料为颗粒的表面和内部均有金属掺杂碳均匀包覆的球状形貌的颗粒。",
+      "query_publication_number": "CN109192953B",
+      "exclude_roots": [
+        "CN109192953"
+      ],
+      "evidence": [
+        {
+          "publication_number": "CN102881904A"
+        },
+        {
+          "publication_number": "CN106229505B"
+        },
+        {
+          "publication_number": "CN108011104A"
+        }
+      ],
+      "cited_total": 3,
+      "cited_in_corpus": 3,
+      "note": "标准答案来自授权公告文本首页「(56)对比文件」中的 CN 文献；查询为授权版权利要求 1"
+    },
+    {
+      "id": "D-005",
+      "scenario": "B-doc",
+      "level": "document",
+      "query": "一种氮掺杂碳包覆磷酸锰铁锂材料，所述磷酸锰铁锂的分子式为：LiMn1-xFexPO4，其中0.05≤x≤0.4，所述氮掺杂碳包覆磷酸锰铁锂材料具有外层氮碳包覆完整的球形核壳结构，其特征在于：壳层的厚度为1～5 μ m，包覆量为1～5%，其中氮掺杂含量为25～35%；所述的氮掺杂碳包覆磷酸锰铁锂材料的制备方法，具体包括如下步骤：步骤一制备球形磷酸锰铁：（1）分别缓慢滴加铁盐溶液、锰盐溶液、磷源溶液、表面活性剂和络合剂的混合溶液、沉淀剂溶液于反应釜中，搅拌反应后得到二水磷酸锰铁浆料；（2）将步骤（1）的浆料充分反应后研磨后得到二水磷酸锰铁料浆，通过热干空气气流喷雾干燥得到球形磷酸锰铁；步骤二制备磷酸锰铁锂前驱体：分别称取球形磷酸锰铁、锂源、碳源和表面活性剂，加入无水乙醇，球料质量比为3:1，浆料固含量为50～60％，混合均匀后进行以700～800rpm转速球磨8-10h，然后在90～100℃真空干燥得到磷酸锰铁锂前驱体粉；步骤三制备有机氮源包覆液：将导电剂和有机溶剂加入到反应容器中，超声分散1～2h形成悬浊液，加入有机氮源，继续超声1～2h，加入氨水调节溶液pH至8～9，继续超声1～2h，反应容器密封，并放置于烘箱中，在180～220℃下反应24～36h，即得有机氮源包覆液；步骤四制备氮掺杂碳包覆磷酸锰铁锂：将磷酸锰铁锂前驱体材料粉碎后，加入到有机氮源包覆液中浸泡，其中磷酸锰铁锂前驱体和有机氮源固体的质量比为1:0.1～0.3，进行包覆，并经过湿法研磨混合分散5～8h，喷雾干燥得到有机氮源包覆磷酸锰铁锂前驱体粉末，将物料置于N2保护下的管式马弗炉中烧结，冷却后过筛即得高容量高压实密度的氮掺杂碳包覆磷酸锰铁锂复合材料。",
+      "query_publication_number": "CN109244391B",
+      "exclude_roots": [
+        "CN109244391"
+      ],
+      "evidence": [
+        {
+          "publication_number": "CN107768613A"
+        },
+        {
+          "publication_number": "CN104681795B"
+        }
+      ],
+      "cited_total": 2,
+      "cited_in_corpus": 2,
+      "note": "标准答案来自授权公告文本首页「(56)对比文件」中的 CN 文献；查询为授权版权利要求 1"
+    },
+    {
+      "id": "D-006",
+      "scenario": "B-doc",
+      "level": "document",
+      "query": "一种三维网络结构复合碳包覆的纳米级磷酸铁锂的制备方法，其特征在于，按以下步骤进行：（1）按比例称取锂源、铁源、磷源，其中锂元素、铁元素、磷元素的摩尔比Li:Fe：P=1～1.05：0.965～0.98：1；（2）先向不锈钢釜中加入去离子水或含有有机分散剂的水溶液，再加入锂源、铁源、磷源、传统碳源、金属离子掺杂物，在球磨机搅拌的条件下分散2 ~5h；然后经过砂磨机砂磨细化1~2h，加入超导电炭黑、氧化石墨烯，在球磨机中持续搅拌1~4h得到黄绿色前驱体浆料；含有有机分散剂的水溶液为乙醇水溶液或丙酮水溶液；传统碳源选自葡萄糖、酚醛树脂、蔗糖、可膨胀石墨、聚乙二醇、柠檬酸中的一种或一种以上，加入量为铁元素、磷元素和锂元素质量总和的1～15%；氧化石墨烯选自氧化石墨烯干粉或氧化石墨烯水溶液，层数为3～6，以干粉计算的加入量为铁元素、磷元素和锂元素质量总和的0.1～5%；超导电炭黑的加入量以干粉计算的加入量为铁元素、磷元素和锂元素质量总和的0.1～3%；金属离子掺杂物选自铝、铬、钛、锌、钴、钼、镁、钒元素的氧化物、氢氧化物、氯化物中的一种或一种以上，加入量为铁元素、磷元素和锂元素质量总和的0.1～3.5%；（3）将前驱体浆料干燥、还原气氛下烧结、冷却后球磨，制得粉末状前驱体A；（4）将粉末状前驱体A与超导电炭黑及碳纳米管球磨混合，制得前驱体B；超导电炭黑的加入量以干粉计算的加入量为粉末状前驱体A质量的0.1～3%；碳纳米管选自碳纳米管干粉或碳纳米管水溶液，长径比为500～2000，以干粉计算的加入量为粉末状前驱体A质量的0.1～5%；（5）前驱体B在具有保护气氛的烧结炉中进行烧结，冷却至室温后，经粉碎处理，制得具有点线面三维网络结构的碳包覆纳米级磷酸铁锂。",
+      "query_publication_number": "CN109860572B",
+      "exclude_roots": [
+        "CN109860572"
+      ],
+      "evidence": [
+        {
+          "publication_number": "CN101152961A"
+        },
+        {
+          "publication_number": "CN104716320B"
+        },
+        {
+          "publication_number": "CN102569794B"
+        },
+        {
+          "publication_number": "CN102082264B"
+        }
+      ],
+      "cited_total": 4,
+      "cited_in_corpus": 4,
+      "note": "标准答案来自授权公告文本首页「(56)对比文件」中的 CN 文献；查询为授权版权利要求 1"
+    },
+    {
+      "id": "D-007",
+      "scenario": "B-doc",
+      "level": "document",
+      "query": "一种由磷酸亚铁制备碳包覆磷酸铁锂材料的方法，其特征在于，包括如下步骤(1)将含结晶水的磷酸亚铁与碳源球磨成粉末；(2)将步骤(1)的粉末在保护气氛下烧结去除部分结晶水，得到碳包覆含结晶水的磷酸亚铁；(3)将步骤(2)中的碳包覆含结晶水的磷酸亚铁与固相磷源、液相磷源、碳源、分散剂混合均匀，得混合浆料；(4)将步骤 (3)中的混合浆料干燥后在惰性气氛中烧结，之后自然冷却并粉碎，即得到所述碳包覆的纳米磷酸铁锂材料。",
+      "query_publication_number": "CN114597376B",
+      "exclude_roots": [
+        "CN114597376"
+      ],
+      "evidence": [
+        {
+          "publication_number": "CN102674291A"
+        },
+        {
+          "publication_number": "CN106252620B"
+        },
+        {
+          "publication_number": "CN110970605A"
+        },
+        {
+          "publication_number": "CN113054174A"
+        }
+      ],
+      "cited_total": 4,
+      "cited_in_corpus": 4,
+      "note": "标准答案来自授权公告文本首页「(56)对比文件」中的 CN 文献；查询为授权版权利要求 1"
+    },
+    {
+      "id": "D-008",
+      "scenario": "B-doc",
+      "level": "document",
+      "query": "一种碳包覆磷酸锰铁锂材料的制备方法，其特征在于，所述制备方法包括如下步骤：（1）混合铁源、锰源、磷源、第一碳源和溶剂，干燥后进行烧结，得到碳包覆焦磷酸亚锰铁；所述碳包覆焦磷酸亚锰铁中碳含量为0.2~1wt%；（2）混合锂源、第二碳源、溶剂和步骤（1）所得碳包覆焦磷酸亚锰铁，干燥后进行烧结，得到所述碳包覆磷酸锰铁锂材料；所述碳包覆磷酸锰铁锂材料中的碳含量为1.2~1.5wt%。",
+      "query_publication_number": "CN115744860B",
+      "exclude_roots": [
+        "CN115744860"
+      ],
+      "evidence": [
+        {
+          "publication_number": "CN105702954A"
+        },
+        {
+          "publication_number": "CN115231543A"
+        },
+        {
+          "publication_number": "CN105826536B"
+        }
+      ],
+      "cited_total": 3,
+      "cited_in_corpus": 3,
+      "note": "标准答案来自授权公告文本首页「(56)对比文件」中的 CN 文献；查询为授权版权利要求 1"
+    }
+  ]
+}

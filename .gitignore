@@ -54,3 +54,9 @@ evaluation/results/
 
 # 专利 PDF 原件（体积大，从 Google Patents 手动下载，按 evaluation/COLLECTING.md 重新获取）
 data/raw_pdfs/
+
+# OCR 结果缓存（由扫描版 PDF 生成，可重新生成）
+data/ocr_cache/
+
+# 数据构建报告（每次运行 build_dataset 重新生成）
+data/dataset_report.json

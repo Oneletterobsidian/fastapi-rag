@@ -32,7 +32,8 @@ SECTION_TITLES = ("技术领域", "背景技术", "发明内容", "附图说明"
 _SECTION_LINE = re.compile(r"^\s*[【\[]?\s*(" + "|".join(SECTION_TITLES) + r")\s*[】\]]?\s*$")
 _DESC_HEADER_LINE = re.compile(r"^\s*说\s*明\s*书\s*$")
 _PARA_MARK = re.compile(r"[\[【]\s*(\d{4})\s*[\]】]")
-_CLAIM_START = re.compile(r"(?m)^\s*(\d{1,3})\s*[.．、]\s*(?=\S)")
+# 编号后面紧跟数字的是小数，不是权利要求编号（实际遇到：CN109192953B 首页摘要有一行以「1.8g/cm3」开头）
+_CLAIM_START = re.compile(r"(?m)^\s*(\d{1,3})\s*[.．、]\s*(?!\d)(?=\S)")
 _PARENT_REF = re.compile(
     # 「任一」不带「项」的写法来自真实专利 CN114314548B：「如权利要求1-3任一所述的……」
     r"(?:根据|如)权利要求\s*([\d\s、,，或和及至到~\-－]+?)\s*(?:中任一项|中任意一项|中的任一项|任一项|中任一|任一|所述)"
@@ -128,14 +129,28 @@ def _trim_claim_end(text: str, start: int, end: int, max_tail: int = 80) -> int:
     return end
 
 
+def _claim_starts(text: str, lo: int = 0, hi: int | None = None) -> list[tuple[int, int, int]]:
+    """权利要求编号的位置 [(编号, 行首, 正文开始)]。
+
+    只接受连续递增的编号，避免把正文里的普通数字当成权利要求编号。正常从 1 开始；
+    扫描件 OCR 偶尔会漏掉权利要求 1 的第一行（实际遇到：CN102427130B），这时允许从 2 开始，
+    但至少要连着 2、3 两条，才认为是权利要求。
+    """
+    hi = len(text) if hi is None else hi
+    matches = list(_CLAIM_START.finditer(text, lo, hi))
+    for first in (1, 2):
+        starts, expected = [], first
+        for m in matches:
+            if int(m.group(1)) == expected:
+                starts.append((expected, m.start(), m.end()))
+                expected += 1
+        if starts and (first == 1 or len(starts) >= 2):
+            return starts
+    return []
+
+
 def _extract_claims(region: str) -> list[tuple[int, str]]:
-    """只接受从 1 开始、连续递增的编号，避免把正文里的普通数字当成权利要求编号。"""
-    starts = []
-    expected = 1
-    for m in _CLAIM_START.finditer(region):
-        if int(m.group(1)) == expected:
-            starts.append((expected, m.start(), m.end()))
-            expected += 1
+    starts = _claim_starts(region)
     claims = []
     for i, (no, _, body_start) in enumerate(starts):
         end = starts[i + 1][1] if i + 1 < len(starts) else len(region)
@@ -255,11 +270,7 @@ def locate_units(text: str) -> dict[tuple[str, int], tuple[int, int]]:
     units: dict[tuple[str, int], tuple[int, int]] = {}
     desc_start = _find_description_start(text)
 
-    starts, expected = [], 1
-    for m in _CLAIM_START.finditer(text, 0, desc_start):
-        if int(m.group(1)) == expected:
-            starts.append((expected, m.start()))
-            expected += 1
+    starts = [(no, s) for no, s, _ in _claim_starts(text, 0, desc_start)]
     for i, (no, s) in enumerate(starts):
         e = starts[i + 1][1] if i + 1 < len(starts) else desc_start
         units[("claim", no)] = (s, _trim_claim_end(text, s, e))
@@ -279,10 +290,36 @@ def chunk_patent(text: str, max_chars: int = DEFAULT_MAX_CHARS) -> list[Chunk]:
     claims = _extract_claims(text[:desc_start])
     paragraphs = _extract_paragraphs(text[desc_start:])
 
-    chunks = _claim_chunks(claims, max_chars) + _paragraph_chunks(paragraphs, max_chars)
+    if paragraphs:
+        desc_chunks = _paragraph_chunks(paragraphs, max_chars)
+    else:
+        # 早年的 CN 说明书没有段落号 [0001]：按章节标题分段，章节内按句子装块。
+        # 这样说明书内容不会丢；只是这些块没有段落号，只能用于文献级评估。
+        desc_chunks = _section_sentence_chunks(text[desc_start:], max_chars)
+    chunks = _claim_chunks(claims, max_chars) + desc_chunks
     if chunks:
         return chunks
     return chunk_fixed(text)
+
+
+def _section_sentence_chunks(region: str, max_chars: int) -> list[Chunk]:
+    """没有段落号时的兜底：按章节标题行分段，每段内按句子拼到 max_chars 以内。"""
+    sections: list[tuple[str, list[str]]] = [("说明书", [])]
+    for line in region.splitlines():
+        m = _SECTION_LINE.match(line)
+        if m:
+            sections.append((m.group(1), []))
+        elif not _DESC_HEADER_LINE.match(line):
+            sections[-1][1].append(line)
+    chunks = []
+    for name, lines in sections:
+        body = _join_lines(lines)
+        if not body:
+            continue
+        sentences = [s for s in _SENTENCE_END.split(body) if s]
+        for part in _pack(sentences, max_chars):
+            chunks.append(Chunk(part, {"strategy": "structural", "section": name, "no_para_numbers": True}))
+    return chunks
 
 
 def chunk_fixed(text: str, chunk_size: int = 300, overlap: int = 50) -> list[Chunk]:

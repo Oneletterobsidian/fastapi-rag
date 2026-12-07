@@ -27,6 +27,10 @@ os.environ.setdefault("DATABASE_URL", "sqlite:///./test_fastapi_learn.db")
 # 这里给一个假的占位值，避免这个问题（反正测试里也不会真的发请求）
 os.environ.setdefault("DEEPSEEK_API_KEY", "test-dummy-key-not-real")
 
+# OCR 结果缓存写到临时目录，不污染项目里的 data/ocr_cache
+import tempfile
+os.environ.setdefault("OCR_CACHE_DIR", tempfile.mkdtemp(prefix="ocr_cache_test_"))
+
 
 # ============================================
 # 第二步：把rag_core模块"偷梁换柱"成假的

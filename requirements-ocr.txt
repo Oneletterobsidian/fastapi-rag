@@ -1,0 +1,10 @@
+# Optional: OCR for scanned patent PDFs (CN publications before ~2016 have no text layer).
+# Used by offline evaluation (evaluation/build_dataset.py, evaluation/run_experiments.py).
+# Not part of the Docker image: opencv needs libGL, which python:3.11-slim does not ship.
+# pip install -r requirements-ocr.txt
+rapidocr_onnxruntime==1.2.3
+pypdfium2==5.15.2
+onnxruntime==1.26.0
+opencv-python==5.1.0.95
+pyclipper==1.4.0
+shapely==2.2.0

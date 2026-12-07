@@ -194,3 +194,39 @@ def test_noisy_pdf_text_end_to_end():
     covered = {n for c in chunks if c.metadata["section"] != "claims"
                for n in range(c.metadata["para_start"], c.metadata["para_end"] + 1)}
     assert covered == {1, 2}
+
+
+def test_description_without_paragraph_numbers_is_not_dropped():
+    """早年的 CN 说明书没有 [0001] 段落号：说明书按章节和句子切分，内容不能丢"""
+    text = (
+        "1. 一种正极材料，包括磷酸铁锂。\n"
+        "技术领域\n本发明涉及电池领域。\n"
+        "背景技术\n磷酸铁锂电导率低。现有技术采用碳包覆。\n"
+        "具体实施方式\n将磷酸铁锂与葡萄糖混合后煅烧。\n"
+    )
+    chunks = chunk_patent(text)
+    desc = [c for c in chunks if c.metadata["section"] != "claims"]
+    assert [c.metadata["section"] for c in desc] == ["技术领域", "背景技术", "具体实施方式"]
+    assert all(c.metadata.get("no_para_numbers") for c in desc)
+    assert any("葡萄糖混合后煅烧" in c.text for c in desc)
+
+
+def test_ocr_missing_first_claim_line_still_finds_later_claims():
+    """扫描件 OCR 漏掉了「1.」那一行（CN102427130B 的实际情况）：从 2 开始、连着 3 才接受"""
+    text = "一种复合材料，由磷酸铁锂颗粒组成。\n2.如权利要求1所述的材料，粒径为1μm。\n3.如权利要求1或2所述的材料，碳含量为2%。\n技术领域\n[0001]本发明涉及电池。\n"
+    claims = [c for c in chunk_patent(text) if c.metadata["section"] == "claims"]
+    assert [c.metadata["claim_no"] for c in claims] == [2, 3]
+
+
+def test_single_stray_number_two_is_not_a_claim():
+    text = "说明如下：\n2.将样品干燥。\n技术领域\n[0001]本发明涉及电池。\n"
+    assert not [c for c in chunk_patent(text) if c.metadata["section"] == "claims"]
+
+
+def test_decimal_at_line_start_is_not_a_claim_number():
+    """CN109192953B 的实际情况：首页摘要里有一行以「1.8g/cm3」开头，曾被当成权利要求 1"""
+    text = ("（57）摘要\n本发明的材料压实密度可达\n1.8g/cm3，倍率性能好。\n"
+            "1.一种球形磷酸铁锂正极材料，包括碳层。\n2.根据权利要求1所述的材料，粒径为1μm。\n"
+            "技术领域\n[0001]本发明涉及电池。\n")
+    claims = [c for c in chunk_patent(text) if c.metadata["section"] == "claims"]
+    assert claims[0].text.startswith("权利要求1：一种球形磷酸铁锂正极材料")

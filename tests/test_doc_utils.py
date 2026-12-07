@@ -158,3 +158,38 @@ class TestCleanPdfText:
     def test_english_words_keep_their_spaces(self):
         from doc_utils import clean_pdf_text
         assert clean_pdf_text("J. Goodenough reported LiFePO4") == "J. Goodenough reported LiFePO4"
+
+
+class TestPdfExtractionFallback:
+    def test_ocr_style_header_line_removed(self):
+        from doc_utils import clean_pdf_text
+        text = "CN104577119 B权利要求书1/1页\n1.一种正极材料。\nCN104577119 B说明书1/3页\n技术领域"
+        assert clean_pdf_text(text).splitlines() == ["1.一种正极材料。", "技术领域"]
+
+    def _blank_pdf(self, tmp_path):
+        from pypdf import PdfWriter
+        w = PdfWriter()
+        w.add_blank_page(width=200, height=200)
+        p = tmp_path / "scan.pdf"
+        with open(p, "wb") as f:
+            w.write(f)
+        return str(p)
+
+    def test_falls_back_to_ocr_when_no_text_layer(self, tmp_path, monkeypatch):
+        import doc_utils
+        monkeypatch.setattr(doc_utils, "ocr_pdf", lambda path: "1.一种正极材料，包括磷酸铁锂。")
+        assert doc_utils.extract_pdf_text(self._blank_pdf(tmp_path)) == ("1.一种正极材料，包括磷酸铁锂。", "ocr")
+
+    def test_empty_when_ocr_unavailable(self, tmp_path, monkeypatch):
+        import doc_utils
+        monkeypatch.setattr(doc_utils, "ocr_pdf", lambda path: "")
+        text, method = doc_utils.extract_pdf_text(self._blank_pdf(tmp_path))
+        assert text.strip() == "" and method == "text"
+
+
+def test_inline_page_headers_removed():
+    """OCR 把页眉和正文拼进同一行（CN101152961A 的实际情况）"""
+    from doc_utils import clean_pdf_text
+    assert clean_pdf_text("热速率升温，于200710062543.6说明书第2/5页450-750℃恒温") == "热速率升温，于450-750℃恒温"
+    assert clean_pdf_text("磨前，还加200710062543.6权利要求书第2/2页入掺杂金属") == "磨前，还加入掺杂金属"
+    assert clean_pdf_text("锂的SEM图。CN104577119 B说明书附图1/2页图2为") == "锂的SEM图。图2为"
