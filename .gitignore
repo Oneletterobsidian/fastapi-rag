@@ -45,3 +45,9 @@ desktop.ini
 *.egg-info/
 dist/
 build/
+
+# 个人学习笔记（面试准备），不进仓库
+notes/
+
+# 评估运行结果（本地生成；合成样例的结果不能作为结论）
+evaluation/results/

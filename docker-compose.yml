@@ -8,19 +8,25 @@ services:
       - .env
 
     volumes:
-      - ./fastapi_learn.db:/app/fastapi_learn.db
+      # 原来把 ./fastapi_learn.db 单文件挂进容器，宿主机没有该文件时 Docker 会建成同名目录；
+      # 现在数据库在 postgres 容器里，不再需要挂载
       - hf_cache:/root/.cache/huggingface
       - shared_uploads:/app/shared_uploads
 
     environment:
+      - DATABASE_URL=postgresql+psycopg://${POSTGRES_USER:-rag}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-rag}
       - CELERY_BROKER_URL=redis://redis:6379/0
       - CELERY_RESULT_BACKEND=redis://redis:6379/0
       - CHROMA_HOST=chroma
       - CHROMA_PORT=8000
 
     depends_on:
-      - redis
-      - chroma
+      postgres:
+        condition: service_healthy   # 等 PG 真正能接受连接，而不只是容器已启动
+      redis:
+        condition: service_started
+      chroma:
+        condition: service_started
 
     restart: unless-stopped
 
@@ -38,15 +44,40 @@ services:
       - shared_uploads:/app/shared_uploads
 
     environment:
+      # worker 现在还不读写数据库；第 2 天第 3 步给文档表更新处理状态时会用到
+      - DATABASE_URL=postgresql+psycopg://${POSTGRES_USER:-rag}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-rag}
       - CELERY_BROKER_URL=redis://redis:6379/0
       - CELERY_RESULT_BACKEND=redis://redis:6379/0
       - CHROMA_HOST=chroma
       - CHROMA_PORT=8000
 
     depends_on:
-      - redis
-      - chroma
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      chroma:
+        condition: service_started
 
+    restart: unless-stopped
+
+  # PostgreSQL：存对话历史，后续存文档、审查意见等业务数据
+  postgres:
+    image: postgres:16-alpine          # 锁定大版本，避免 latest 升级带来不兼容
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER:-rag}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      - POSTGRES_DB=${POSTGRES_DB:-rag}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    ports:
+      # 只绑定本机回环地址：方便本地用 psql / DBeaver 查看，又不暴露到局域网
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
     restart: unless-stopped
 
   # 新增：独立的Chroma向量数据库服务
@@ -65,6 +96,7 @@ services:
     restart: unless-stopped
 
 volumes:
+  pg_data:
   hf_cache:
   shared_uploads:
   chroma_data:

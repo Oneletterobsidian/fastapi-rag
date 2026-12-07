@@ -56,6 +56,7 @@ sys.modules["rag_core"] = _fake_rag_core
 from fastapi.testclient import TestClient
 from database import Base, engine
 import main
+import models  # noqa: F401  导入专利业务表，让下面的 create_all 也建出它们
 
 
 # ============================================
@@ -68,8 +69,8 @@ def _setup_test_database():
     整个测试会话（session）级别，只跑一次。
     autouse=True 表示不需要每个测试函数显式声明依赖它，自动生效。
     """
-    # main.py导入时其实已经建过表了（Base.metadata.create_all那行），
-    # 这里再调用一次是保险起见，SQLAlchemy的create_all本身是幂等的（表已存在就跳过）
+    # 测试用独立的 SQLite 文件，直接按 ORM 模型建表（main.py 已不再 create_all，
+    # 正式环境由 Alembic 迁移建表；迁移和模型是否一致，由 test_migrations.py 检查）
     Base.metadata.create_all(bind=engine)
 
     yield

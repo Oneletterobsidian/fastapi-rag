@@ -17,8 +17,10 @@ import os
 import chromadb
 from sentence_transformers import SentenceTransformer
 
+from embedding_config import EMBED_MODEL_NAME, QUERY_INSTRUCTION  # noqa: F401  QUERY_INSTRUCTION 供 retrieval.py 导入
+
 # === 全局：嵌入模型 ===
-embed_model = SentenceTransformer("BAAI/bge-small-zh-v1.5")
+embed_model = SentenceTransformer(EMBED_MODEL_NAME)
 
 # === 全局：Chroma客户端，改为连接独立的chroma服务 ===
 # CHROMA_HOST/CHROMA_PORT 从环境变量读取，默认值方便本地不用Docker时也能跑（连localhost）
@@ -30,6 +32,3 @@ collection = chroma_client.get_or_create_collection(
     name="rag_docs",
     metadata={"hnsw:space": "cosine"},
 )
-
-# BGE 模型的查询指令前缀（仅查询用，文档不加）
-QUERY_INSTRUCTION = "为这个句子生成表示以用于检索相关文章："

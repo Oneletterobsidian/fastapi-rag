@@ -1,85 +1,143 @@
 """
 test_tasks.py
 
-测试Celery异步任务 process_document_task 的核心逻辑本身
-（解析文档 -> 切块 -> embedding -> 入库 -> 清理临时文件）。
+测试文档处理任务本身（用 .run() 直接执行任务函数，不经过 Redis 和 worker）。
+embedding 模型和 Chroma 集合是 conftest.py 里的假对象；文档状态写在测试用的 SQLite 里。
 
-关键技巧：用 .run() 而不是 .delay() 来调用这个任务。
-.delay()会真的通过Redis把任务发出去，需要Celery worker和Redis都在运行；
-.run()则是直接同步执行任务函数本身的代码逻辑，跳过整个消息队列层，
-这是官方推荐的、测试Celery任务业务逻辑的标准做法。
-
-注意：tasks.py里 `from rag_core import embed_model, collection` 这两个名字，
-拿到的是conftest.py里造的假对象（因为rag_core在sys.modules里已经被替换过了），
-所以这里配置 tasks.embed_model / tasks.collection 的返回值，
-跟main.py里、conftest.py里的mock_embed_model/mock_collection fixture，
-其实都是同一个对象，配置一处，处处生效。
+重点验证第 1 天的 D18（空文档）、D21（失败后能重跑）、D22（重复执行要幂等）。
 """
 
+from datetime import datetime, timedelta, timezone
+
 import pytest
+
 import tasks as tasks_module
+from database import SessionLocal
+from document_store import stored_path
+from models import Document
 from tasks import process_document_task
 
 
-def test_process_document_task_success(tmp_path):
-    """成功路径：文档被正确解析、切块、embedding、存入向量库，并返回处理结果摘要"""
-    file_path = tmp_path / "test.txt"
-    content = "这是一段测试文档内容，用来验证异步任务能不能正确处理文档。"
-    file_path.write_text(content, encoding="utf-8")
+@pytest.fixture(autouse=True)
+def _upload_dir(tmp_path, monkeypatch):
+    monkeypatch.setenv("SHARED_UPLOAD_DIR", str(tmp_path))
+    tasks_module.embed_model.encode.return_value.tolist.return_value = [[0.1]] * 10
+    yield
+    with SessionLocal() as db:
+        db.query(Document).delete()
+        db.commit()
 
-    tasks_module.embed_model.encode.return_value.tolist.return_value = [[0.1, 0.2, 0.3]]
 
-    result = process_document_task.run(str(file_path), "test.txt")
+def _make_document(text: str, status="pending", sha="a" * 64, **fields):
+    with SessionLocal() as db:
+        doc = Document(
+            doc_type="patent", content_sha256=sha, original_filename="CN1.txt",
+            status=status, **fields,
+        )
+        db.add(doc)
+        db.commit()
+        path = stored_path(doc.content_sha256, doc.original_filename)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+        return doc.id, path
 
-    assert result["status"] == "done"
-    assert result["filename"] == "test.txt"
-    assert result["chunks_count"] >= 1
-    assert result["chars_total"] == len(content)
-    # 验证真的调用了collection.add去写入向量库
+
+def _doc(document_id):
+    with SessionLocal() as db:
+        return db.get(Document, document_id)
+
+
+def test_success_marks_done_and_deletes_file():
+    document_id, path = _make_document("权利要求1. 一种电池。" * 30)
+
+    result = process_document_task.run(document_id)
+
+    doc = _doc(document_id)
+    assert doc.status == "done"
+    assert doc.chunk_count == result["chunk_count"] >= 1
+    assert doc.error_message is None
+    tasks_module.collection.add.assert_called_once()
+    import os
+    assert not os.path.exists(path)
+
+
+def test_writes_are_idempotent_delete_then_add_with_deterministic_ids():
+    """D22：先按 document_id 删旧向量，再用由文档 id 派生的 id 写入"""
+    document_id, _ = _make_document("测试内容" * 100)
+
+    process_document_task.run(document_id)
+
+    tasks_module.collection.delete.assert_called_once_with(where={"document_id": document_id})
+    kwargs = tasks_module.collection.add.call_args.kwargs
+    assert kwargs["ids"] == [f"doc{document_id}_{i}" for i in range(len(kwargs["ids"]))]
+    assert all(m["document_id"] == document_id for m in kwargs["metadatas"])
+
+
+def test_second_run_on_done_document_is_skipped():
+    """消息被重复投递时，已完成的文档不会再处理一遍"""
+    document_id, _ = _make_document("内容")
+    process_document_task.run(document_id)
+
+    result = process_document_task.run(document_id)
+
+    assert result["skipped"] is True
     tasks_module.collection.add.assert_called_once()
 
 
-def test_process_document_task_cleans_up_temp_file_after_success(tmp_path):
-    """处理成功之后，临时上传的文件应该被删除，不能一直堆在共享目录里占空间"""
-    file_path = tmp_path / "test.txt"
-    file_path.write_text("测试内容", encoding="utf-8")
-
-    tasks_module.embed_model.encode.return_value.tolist.return_value = [[0.1, 0.2]]
-
-    process_document_task.run(str(file_path), "test.txt")
-
-    assert not file_path.exists()
+def test_fresh_processing_document_is_not_claimed_twice():
+    """另一个 worker 刚抢占、还在处理中：不能再抢"""
+    document_id, _ = _make_document("内容", status="processing")
+    assert process_document_task.run(document_id)["skipped"] is True
+    tasks_module.collection.add.assert_not_called()
 
 
-def test_process_document_task_cleans_up_temp_file_even_on_failure(tmp_path):
-    """即使处理过程中途报错（比如写入向量库失败），临时文件也应该被清理掉，
-    不能因为出错就留下垃圾文件——这是finally块要保证的行为"""
-    file_path = tmp_path / "broken.txt"
-    file_path.write_text("内容", encoding="utf-8")
+def test_stale_processing_document_is_reclaimed():
+    """上一个 worker 抢占后死掉了：超过 STALE_AFTER 允许重新处理"""
+    document_id, _ = _make_document("内容", status="processing")
+    with SessionLocal() as db:
+        doc = db.get(Document, document_id)
+        doc.updated_at = datetime.now(timezone.utc) - tasks_module.STALE_AFTER - timedelta(minutes=1)
+        db.commit()
 
-    tasks_module.embed_model.encode.return_value.tolist.return_value = [[0.1]]
+    process_document_task.run(document_id)
+
+    assert _doc(document_id).status == "done"
+
+
+def test_empty_text_marks_failed_without_embedding():
+    """D18：扫描件提取不出文字，标记失败并说明原因，不去调用 embedding 和 Chroma"""
+    document_id, _ = _make_document("   \n  ")
+
+    process_document_task.run(document_id)
+
+    doc = _doc(document_id)
+    assert doc.status == "failed"
+    assert "未提取到文字" in doc.error_message
+    tasks_module.embed_model.encode.assert_not_called()
+    tasks_module.collection.add.assert_not_called()
+
+
+def test_failure_marks_failed_and_keeps_file_for_retry():
+    """D21：原来失败时也会删文件，导致无法重跑；现在失败时保留文件"""
+    document_id, path = _make_document("内容")
     tasks_module.collection.add.side_effect = RuntimeError("模拟Chroma写入失败")
 
     with pytest.raises(RuntimeError):
-        process_document_task.run(str(file_path), "broken.txt")
+        process_document_task.run(document_id)
 
-    assert not file_path.exists()
+    doc = _doc(document_id)
+    assert doc.status == "failed"
+    assert "模拟Chroma写入失败" in doc.error_message
+    import os
+    assert os.path.exists(path)
 
 
-def test_process_document_task_ids_are_unique_per_chunk(tmp_path):
-    """验证存入Chroma的每个chunk都有唯一ID（doc_id前缀 + chunk序号），
-    这个ID格式是main.py里/chat接口做溯源(sources)时依赖的基础"""
-    file_path = tmp_path / "test.txt"
-    # 构造一段足够长的文本，确保能切出至少2个chunk
-    file_path.write_text("测试内容" * 100, encoding="utf-8")
+def test_missing_document_is_skipped():
+    assert process_document_task.run(424242)["skipped"] is True
 
-    tasks_module.embed_model.encode.return_value.tolist.return_value = [
-        [0.1] for _ in range(10)
-    ]
 
-    process_document_task.run(str(file_path), "test.txt")
-
-    call_kwargs = tasks_module.collection.add.call_args.kwargs
-    ids = call_kwargs["ids"]
-    # 所有生成的id都应该是独一无二的，不能有重复
-    assert len(ids) == len(set(ids))
+def test_celery_reliability_settings():
+    conf = tasks_module.celery_app.conf
+    assert conf.task_acks_late is True
+    assert conf.task_reject_on_worker_lost is True
+    assert conf.worker_prefetch_multiplier == 1

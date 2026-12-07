@@ -1,69 +1,132 @@
 """
 tasks.py
 
-定义Celery应用和异步任务。
-这里的process_document_task就是原来main.py里upload_document接口
-"解析文档 -> 切块 -> embedding -> 存入Chroma"这部分耗时逻辑，
-搬到这里作为一个独立的后台任务，由Celery worker进程执行，
-不再占用FastAPI主进程的请求处理时间。
+Celery 应用和文档处理任务：解析 → 切块 → embedding → 写入 Chroma。
+
+可靠性设计（对应第 1 天的 D18、D21、D22）：
+- acks_late：任务执行完才确认消息，worker 崩溃时消息会被重新投递（至少一次）。
+- 因为可能被执行两次，任务必须幂等：
+  - chunk id 由文档 id 派生，写入前先删除这篇文档的旧向量；
+  - 用条件更新「抢占」文档（pending → processing），同一时刻只有一个 worker 在处理；
+  - 删除上传文件放到最后，只在成功时执行。失败时保留文件，可以重试。
+- 文档状态以 PostgreSQL 为准。Chroma 写成功、但状态没来得及改成 done 时，
+  文档会停在 processing；超过 STALE_AFTER 后允许重新抢占，重跑也不会产生重复向量。
 """
 
 import os
-import uuid
+from datetime import datetime, timedelta, timezone
 
 from celery import Celery
+from sqlalchemy import or_, update
 
-from rag_core import embed_model, collection
-from doc_utils import parse_document, split_text
+from database import SessionLocal
+from doc_utils import parse_document
+from document_store import stored_path
+from models import Document
+from patent_chunker import chunk_document
+from rag_core import collection, embed_model
 
-# === 创建Celery应用 ===
-# broker: 任务队列本身（谁负责传递"有个新任务"这个消息）
-# backend: 任务结果存储的地方（任务跑完了，结果存哪，方便之后查询）
-# 这里broker和backend都用同一个Redis，是最简单常见的配置方式
 celery_app = Celery(
     "fastapi_learn",
     broker=os.getenv("CELERY_BROKER_URL", "redis://redis:6379/0"),
     backend=os.getenv("CELERY_RESULT_BACKEND", "redis://redis:6379/0"),
 )
+celery_app.conf.update(
+    task_acks_late=True,
+    # 子进程被强制杀掉（OOM、kill -9）时，把消息退回队列，而不是当作已完成
+    task_reject_on_worker_lost=True,
+    # 开启 acks_late 后，预取的消息在确认前一直被这个 worker 占着；每次只取一条
+    worker_prefetch_multiplier=1,
+)
+
+# 处于 processing 超过这么久，认为上一个 worker 已经死掉，允许重新抢占
+STALE_AFTER = timedelta(minutes=int(os.getenv("DOC_STALE_MINUTES", "30")))
+
+
+def chunk_ids(document_id: int, count: int) -> list[str]:
+    """确定性的 chunk id：同一篇文档重跑，id 不变。"""
+    return [f"doc{document_id}_{i}" for i in range(count)]
+
+
+def claim_document(db, document_id: int) -> bool:
+    """条件更新：只有 pending，或者 processing 但已超时的文档才能被抢占。
+
+    UPDATE 本身是原子的，两个 worker 同时执行时只有一个能更新到这一行。
+    """
+    now = datetime.now(timezone.utc)
+    result = db.execute(
+        update(Document)
+        .where(
+            Document.id == document_id,
+            or_(
+                Document.status == "pending",
+                (Document.status == "processing") & (Document.updated_at < now - STALE_AFTER),
+            ),
+        )
+        .values(status="processing", updated_at=now)
+    )
+    db.commit()
+    return result.rowcount == 1
+
+
+def _finish(db, document_id: int, **fields) -> None:
+    db.execute(
+        update(Document)
+        .where(Document.id == document_id)
+        .values(updated_at=datetime.now(timezone.utc), **fields)
+    )
+    db.commit()
 
 
 @celery_app.task(bind=True, name="process_document")
-def process_document_task(self, saved_path: str, filename: str):
-    """
-    后台异步任务：解析文档 -> 切块 -> embedding -> 存入Chroma
+def process_document_task(self, document_id: int):
+    with SessionLocal() as db:
+        if not claim_document(db, document_id):
+            # 已处理完、正在被别的 worker 处理，或者文档不存在：什么都不做
+            return {"document_id": document_id, "skipped": True}
 
-    参数：
-        saved_path: 文件在共享卷里的实际存储路径
-        filename:   原始文件名，用于存进metadata里做溯源
-    """
-    try:
-        # 1. 解析文档内容
-        text = parse_document(saved_path)
+        doc = db.get(Document, document_id)
+        path = stored_path(doc.content_sha256, doc.original_filename)
+        try:
+            text = parse_document(path)
 
-        # 2. 切分成小块
-        chunks = split_text(text)
+            # D18：扫描版 PDF 等提取不出文字，直接标记失败，不去调用 embedding
+            if not text.strip():
+                _finish(
+                    db, document_id, status="failed", chunk_count=0,
+                    error_message="未提取到文字（可能是扫描件，暂不支持 OCR）",
+                )
+                return {"document_id": document_id, "status": "failed"}
 
-        # 3. 向量化 + 入库（这是最耗时的一步，现在跑在后台，不阻塞用户请求）
-        doc_id = str(uuid.uuid4())[:8]
-        embeddings = embed_model.encode(chunks, normalize_embeddings=True).tolist()
-        collection.add(
-            documents=chunks,
-            embeddings=embeddings,
-            ids=[f"{doc_id}_{i}" for i in range(len(chunks))],
-            metadatas=[
-                {"source": filename, "chunk_index": i} for i in range(len(chunks))
-            ],
-        )
+            # 专利按权利要求和段落号切分；识别不出结构时退回固定长度（D3）
+            chunks = chunk_document(text, doc.doc_type)
+            texts = [c.text for c in chunks]
+            embeddings = embed_model.encode(texts, normalize_embeddings=True).tolist()
 
-        return {
-            "status": "done",
-            "filename": filename,
-            "doc_id": doc_id,
-            "chunks_count": len(chunks),
-            "chars_total": len(text),
-        }
+            base = {"document_id": document_id, "source": doc.original_filename}
+            if doc.publication_number:
+                base["publication_number"] = doc.publication_number
 
-    finally:
-        # 处理完（不管成功还是失败）都清理掉临时保存的文件
-        if os.path.exists(saved_path):
-            os.unlink(saved_path)
+            # 幂等写入：先删掉这篇文档的旧向量，再写入。不能只靠 upsert：
+            # 如果这次切出的块比上次少，上次多出来的块会残留在库里
+            collection.delete(where={"document_id": document_id})
+            collection.add(
+                ids=chunk_ids(document_id, len(chunks)),
+                documents=texts,
+                embeddings=embeddings,
+                metadatas=[{**base, **c.metadata, "chunk_index": i} for i, c in enumerate(chunks)],
+            )
+
+            _finish(db, document_id, status="done", chunk_count=len(chunks), error_message=None)
+        except Exception as exc:
+            db.rollback()
+            _finish(
+                db, document_id, status="failed",
+                error_message=f"{type(exc).__name__}: {exc}"[:500],
+            )
+            raise
+
+    # 只有成功才删除上传文件；失败时保留，供 POST /documents/{id}/retry 重跑（D21）
+    if os.path.exists(path):
+        os.unlink(path)
+    return {"document_id": document_id, "status": "done", "chunk_count": len(chunks)}

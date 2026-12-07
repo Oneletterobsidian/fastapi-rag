@@ -23,25 +23,28 @@ class TestSplitText:
         chunks = split_text(text, chunk_size=300, overlap=50)
         assert chunks == [text]
 
-    def test_text_exactly_chunk_size_produces_redundant_tail_chunk(self):
+    def test_text_exactly_chunk_size_has_no_redundant_tail_chunk(self):
         """
-        文本长度正好等于chunk_size的边界情况。
-
-        这里记录一个从写测试中发现的真实行为（不是想当然的假设）：
-        循环用 `start < len(text)` 判断要不要继续切，但start每次只前进
-        (chunk_size - overlap)这么多，不是chunk_size本身。
-        所以即使第一块已经完整覆盖了全部文本，start前进后仍然小于文本长度，
-        循环还会继续，多切出一个跟第一块结尾重叠、内容完全冗余的"尾巴块"。
-
-        这不算丢数据的bug（顶多是多存了一份重复内容），但如果不希望
-        出现这种冗余块，需要在split_text里加一个"已完整覆盖就提前退出"的判断。
-        这里先如实记录当前行为，作为后续可选的优化点。
+        D1：原来这里断言会切出 [300, 50] 两块，第二块完全被第一块包含，
+        等于把 bug 写成了期望行为。重复的尾块会占掉 top-k 的检索名额。
+        修复后：某一块已经到达文本末尾就停止。
         """
         text = "a" * 300
-        chunks = split_text(text, chunk_size=300, overlap=50)
-        assert len(chunks) == 2
-        assert chunks[0] == text
-        assert chunks[1] == text[250:300]  # 冗余的尾巴块，内容完全被第一块包含
+        assert split_text(text, chunk_size=300, overlap=50) == [text]
+
+    def test_no_chunk_is_fully_contained_in_previous_one(self):
+        for length in (299, 300, 301, 549, 550, 551, 1000):
+            text = "".join(chr(0x4E00 + i % 500) for i in range(length))
+            chunks = split_text(text, chunk_size=300, overlap=50)
+            assert "".join(c[50:] if i else c for i, c in enumerate(chunks)) == text
+            for prev, cur in zip(chunks, chunks[1:]):
+                assert len(cur) > 50, f"length={length} 出现了只有重叠部分的尾块"
+
+    @pytest.mark.parametrize("chunk_size,overlap", [(50, 50), (50, 60), (0, 0), (10, -1)])
+    def test_invalid_parameters_raise_instead_of_looping_forever(self, chunk_size, overlap):
+        """D2：原来 overlap >= chunk_size 时死循环"""
+        with pytest.raises(ValueError):
+            split_text("abc" * 10, chunk_size=chunk_size, overlap=overlap)
 
     def test_adjacent_chunks_have_overlap(self):
         """核心逻辑验证：相邻两块之间应该有overlap指定长度的重叠部分，
@@ -56,8 +59,9 @@ class TestSplitText:
         """用更小的数字手动验证切块的具体位置是否符合预期，逻辑上更容易肉眼核对"""
         text = "0123456789"
         chunks = split_text(text, chunk_size=4, overlap=1)
-        # start=0: "0123" | start=3: "3456" | start=6: "6789" | start=9: "9"
-        assert chunks == ["0123", "3456", "6789", "9"]
+        # start=0: "0123" | start=3: "3456" | start=6: "6789"（已到末尾，停止）
+        # 修复前还会多出一个只有 "9" 的尾块（D1）
+        assert chunks == ["0123", "3456", "6789"]
 
 
 class TestParseDocument:

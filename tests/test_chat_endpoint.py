@@ -1,135 +1,237 @@
 """
 test_chat_endpoint.py
 
-测试 POST /chat 这个核心接口。
+测试 POST /chat（第 2 天第 5 步改造后的版本）。
 
-这里会大量用到mock，原因：
-- embed_model（几百MB的模型）和collection（Chroma查询）已经在conftest.py里
-  被整体换成了假对象，这里只需要"配置"它们这次调用应该返回什么
-- deepseek_client是真实的OpenAI客户端对象（没有被conftest换掉），
-  用monkeypatch单独替换它的.chat.completions.create方法，
-  避免测试的时候真的发网络请求去调用DeepSeek的API（慢、花钱、还需要真实API Key）
-
-一个需要注意的点：main.py注册了全局异常处理器(global_exception_handler)，
-会把所有未捕获的异常都转换成500响应返回，而不是让pytest看到原始的Python报错堆栈。
-所以如果某个测试意外地返回500，多半是mock没配置对，可以看看响应体里的error_type字段找线索。
+- embedding 模型和 Chroma 集合是 conftest.py 里的假对象，这里配置它们的返回值。
+- 大模型客户端 llm.client 是 AsyncOpenAI，用 AsyncMock 替换 chat.completions.create。
+- 重试的等待时间被替换成 0，测试不会真的 sleep。
 """
 
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
-import main
+import httpx
+import openai
+import pytest
+
+import llm
+from conversation import Conversation
+
+REQ = httpx.Request("POST", "https://api.example.test/chat/completions")
 
 
-def _mock_deepseek_reply(monkeypatch, answer_text: str):
-    """小工具函数：让deepseek_client.chat.completions.create返回一个指定的回答文本"""
-    mock_response = MagicMock()
-    mock_response.choices = [MagicMock(message=MagicMock(content=answer_text))]
-    monkeypatch.setattr(
-        main.deepseek_client.chat.completions,
-        "create",
-        MagicMock(return_value=mock_response),
+def _reply(text):
+    return MagicMock(choices=[MagicMock(message=MagicMock(content=text))])
+
+
+def _rate_limited():
+    return openai.RateLimitError("rate limited", response=httpx.Response(429, request=REQ), body=None)
+
+
+def _server_error():
+    return openai.InternalServerError("boom", response=httpx.Response(500, request=REQ), body=None)
+
+
+def _bad_request():
+    return openai.BadRequestError("bad", response=httpx.Response(400, request=REQ), body=None)
+
+
+@pytest.fixture
+def llm_create(monkeypatch):
+    create = AsyncMock(return_value=_reply("默认回答"))
+    monkeypatch.setattr(llm.client.chat.completions, "create", create)
+    monkeypatch.setattr(llm, "_backoff", lambda attempt: 0)
+    monkeypatch.delenv("LLM_FALLBACK_MODEL", raising=False)
+    return create
+
+
+@pytest.fixture
+def kb(mock_collection, mock_embed_model):
+    """配置知识库的检索结果：kb([(文本, 元数据, 距离), ...])"""
+    mock_embed_model.encode.return_value.tolist.return_value = [0.1, 0.2, 0.3]
+
+    def configure(rows):
+        mock_collection.query.return_value = {
+            "documents": [[r[0] for r in rows]],
+            "metadatas": [[r[1] for r in rows]],
+            "distances": [[r[2] for r in rows]],
+        }
+    configure([])
+    return configure
+
+
+def _rows(db_session, session_id):
+    return (
+        db_session.query(Conversation).filter_by(session_id=session_id)
+        .order_by(Conversation.id).all()
     )
 
 
-def test_chat_without_rag_when_knowledge_base_empty(client, monkeypatch, mock_collection):
-    """向量库里还没有任何文档时（collection.count()==0），
-    应该走"通用知识回答"这条分支，不做检索，sources应该是空列表"""
-    mock_collection.count.return_value = 0
-    _mock_deepseek_reply(monkeypatch, "这是mock的通用回答")
+def _system_prompt(llm_create):
+    return llm_create.call_args.kwargs["messages"][0]["content"]
 
-    resp = client.post(
-        "/chat",
-        json={"question": "你好", "session_id": "chat-test-1", "use_rag": True},
-    )
+
+CLAIM = ("权利要求1：一种正极材料……", {"source": "CN1.txt", "publication_number": "CN112345678A",
+                                     "section": "claims", "claim_no": 1, "document_id": 7}, 0.21)
+PARA = ("[0035]碳层厚度为2-5nm……", {"source": "CN9.txt", "publication_number": "CN109999999A",
+                                 "section": "具体实施方式", "para_start": 35, "para_end": 37}, 0.33)
+
+
+# ---------------- 拒答（D14） ----------------
+
+def test_empty_knowledge_base_refuses_without_calling_llm(client, kb, llm_create, db_session):
+    resp = client.post("/chat", json={"question": "权利要求1是什么", "session_id": "c1"})
 
     assert resp.status_code == 200
-    data = resp.json()
-    assert data["answer"] == "这是mock的通用回答"
-    assert data["sources"] == []
-    assert data["session_id"] == "chat-test-1"
-    # 向量库是空的，不应该真的去调用collection.query
+    assert "未在已上传的文档中检索到" in resp.json()["answer"]
+    assert resp.json()["sources"] == []
+    llm_create.assert_not_called()
+    assert [r.role for r in _rows(db_session, "c1")] == ["user", "assistant"]
+
+
+def test_low_relevance_results_are_not_sent_to_llm(client, kb, llm_create):
+    kb([("完全不相关的内容", {"source": "x.txt"}, 0.9)])
+    resp = client.post("/chat", json={"question": "随便问问", "session_id": "c2"})
+    assert "未在已上传的文档中检索到" in resp.json()["answer"]
+    llm_create.assert_not_called()
+
+
+def test_distance_exactly_at_threshold_is_filtered(client, kb, llm_create):
+    kb([("边界内容", {"source": "x.txt"}, 0.5)])
+    client.post("/chat", json={"question": "q", "session_id": "c3"})
+    llm_create.assert_not_called()
+
+
+def test_only_results_under_threshold_reach_the_prompt(client, kb, llm_create):
+    """原来的测试只断言 sources 为空，没检查 prompt（D32）。这里直接检查发给模型的内容"""
+    kb([CLAIM, ("无关片段XYZ", {"source": "far.txt"}, 0.8)])
+    client.post("/chat", json={"question": "权利要求1的特征", "session_id": "c4"})
+
+    prompt = _system_prompt(llm_create)
+    assert "一种正极材料" in prompt
+    assert "无关片段XYZ" not in prompt
+
+
+# ---------------- 正常回答与出处（D16） ----------------
+
+def test_answer_with_ordered_sources_and_citations(client, kb, llm_create):
+    # 故意让 Chroma 返回的顺序和距离顺序不一致
+    kb([PARA, CLAIM])
+    llm_create.return_value = _reply("根据[片段1]……")
+
+    data = client.post("/chat", json={"question": "碳层厚度", "session_id": "c5"}).json()
+
+    assert data["answer"] == "根据[片段1]……"
+    assert data["degraded"] is False
+    assert data["sources"] == ["CN1.txt", "CN9.txt"]          # 按距离排序，不再随机
+    assert [c["label"] for c in data["citations"]] == [
+        "CN112345678A 权利要求1", "CN109999999A [0035]-[0037]",
+    ]
+    prompt = _system_prompt(llm_create)
+    assert "[片段1]（CN112345678A 权利要求1）" in prompt
+
+
+def test_citations_are_saved_with_the_answer(client, kb, llm_create, db_session):
+    kb([CLAIM])
+    client.post("/chat", json={"question": "q", "session_id": "c6"})
+    assistant = _rows(db_session, "c6")[1]
+    assert assistant.status == "ok"
+    assert assistant.sources[0]["claim_no"] == 1
+
+
+def test_history_is_sent_in_order_and_excludes_failed_turns(client, kb, llm_create, db_session):
+    db_session.add_all([
+        Conversation(session_id="c7", role="user", content="第一问"),
+        Conversation(session_id="c7", role="assistant", content="第一答"),
+        Conversation(session_id="c7", role="user", content="失败的问题", status="failed"),
+    ])
+    db_session.commit()
+    kb([CLAIM])
+
+    client.post("/chat", json={"question": "第二问", "session_id": "c7"})
+
+    contents = [m["content"] for m in llm_create.call_args.kwargs["messages"][1:]]
+    assert contents == ["第一问", "第一答", "第二问"]
+
+
+def test_use_rag_false_skips_retrieval(client, kb, llm_create, mock_collection):
+    resp = client.post("/chat", json={"question": "你好", "session_id": "c8", "use_rag": False})
+    assert resp.json()["answer"] == "默认回答"
     mock_collection.query.assert_not_called()
 
 
-def test_chat_with_relevant_document_found(
-    client, monkeypatch, mock_collection, mock_embed_model
-):
-    """向量库里有文档、且检索结果足够相关（distance < 0.5）时，
-    应该把检索到的内容作为背景资料，sources里要包含来源文件名"""
-    mock_collection.count.return_value = 5
-    mock_embed_model.encode.return_value.tolist.return_value = [0.1, 0.2, 0.3]
-    mock_collection.query.return_value = {
-        "documents": [["这是关于产品定价的说明文字"]],
-        "metadatas": [[{"source": "产品手册.txt"}]],
-        "distances": [[0.1]],  # 小于0.5的阈值，会被采纳
-    }
-    _mock_deepseek_reply(monkeypatch, "根据产品手册，价格是xxx")
+# ---------------- 重试（D10） ----------------
 
-    resp = client.post(
-        "/chat",
-        json={"question": "产品定价是多少", "session_id": "chat-test-2"},
-    )
+def test_retryable_error_is_retried_then_succeeds(client, kb, llm_create):
+    kb([CLAIM])
+    llm_create.side_effect = [_rate_limited(), _server_error(), _reply("第三次成功")]
 
-    assert resp.status_code == 200
-    data = resp.json()
-    assert data["answer"] == "根据产品手册，价格是xxx"
-    assert data["sources"] == ["产品手册.txt"]
+    resp = client.post("/chat", json={"question": "q", "session_id": "r1"})
+
+    assert resp.json()["answer"] == "第三次成功"
+    assert llm_create.call_count == 3
 
 
-def test_chat_filters_out_low_relevance_results(
-    client, monkeypatch, mock_collection, mock_embed_model
-):
-    """核心业务逻辑验证：distance >= 0.5 的检索结果被判定为"不够相关"，
-    应该被过滤掉，不作为背景资料塞给大模型，sources也应该是空的"""
-    mock_collection.count.return_value = 5
-    mock_embed_model.encode.return_value.tolist.return_value = [0.1, 0.2, 0.3]
-    mock_collection.query.return_value = {
-        "documents": [["完全不相关的内容"]],
-        "metadatas": [[{"source": "无关文档.txt"}]],
-        "distances": [[0.9]],  # 超过阈值0.5，应该被过滤掉
-    }
-    _mock_deepseek_reply(monkeypatch, "未检索到相关文档内容，以下是基于通用知识的回答...")
-
-    resp = client.post(
-        "/chat",
-        json={"question": "随便问问", "session_id": "chat-test-3"},
-    )
-
-    assert resp.status_code == 200
-    assert resp.json()["sources"] == []
+def test_non_retryable_error_is_not_retried(client, kb, llm_create):
+    kb([CLAIM])
+    llm_create.side_effect = _bad_request()
+    resp = client.post("/chat", json={"question": "q", "session_id": "r2"})
+    assert llm_create.call_count == 1
+    assert resp.json()["degraded"] is True
 
 
-def test_chat_saves_conversation_history(client, monkeypatch, mock_collection, db_session):
-    """验证/chat接口调用之后，用户提问和AI回答都被正确存进了数据库"""
-    from conversation import Conversation
-
-    mock_collection.count.return_value = 0
-    _mock_deepseek_reply(monkeypatch, "这是回答内容")
-
-    client.post(
-        "/chat",
-        json={"question": "这是我的问题", "session_id": "chat-test-4"},
-    )
-
-    records = (
-        db_session.query(Conversation)
-        .filter_by(session_id="chat-test-4")
-        .order_by(Conversation.id)
-        .all()
-    )
-    assert len(records) == 2
-    assert records[0].role == "user"
-    assert records[0].content == "这是我的问题"
-    assert records[1].role == "assistant"
-    assert records[1].content == "这是回答内容"
+def test_retries_stop_after_limit(client, kb, llm_create, monkeypatch):
+    monkeypatch.setenv("LLM_MAX_RETRIES", "2")
+    kb([CLAIM])
+    llm_create.side_effect = openai.APITimeoutError(request=REQ)
+    client.post("/chat", json={"question": "q", "session_id": "r3"})
+    assert llm_create.call_count == 3   # 1 次 + 2 次重试
 
 
-def test_chat_uses_default_session_id_when_not_provided(client, monkeypatch, mock_collection):
-    """session_id是可选参数，不传的话main.py里定义的默认值应该是"default" """
-    mock_collection.count.return_value = 0
-    _mock_deepseek_reply(monkeypatch, "回答")
+def test_fallback_model_used_when_primary_fails(client, kb, llm_create, monkeypatch):
+    monkeypatch.setenv("LLM_FALLBACK_MODEL", "backup-model")
+    kb([CLAIM])
+    llm_create.side_effect = [_bad_request(), _reply("备用模型的回答")]
 
+    resp = client.post("/chat", json={"question": "q", "session_id": "r4"})
+
+    assert resp.json()["answer"] == "备用模型的回答"
+    assert llm_create.call_args.kwargs["model"] == "backup-model"
+
+
+# ---------------- 降级（D10、D11） ----------------
+
+def test_llm_down_with_context_returns_retrieved_text(client, kb, llm_create, db_session):
+    kb([CLAIM])
+    llm_create.side_effect = _bad_request()
+
+    data = client.post("/chat", json={"question": "权利要求1", "session_id": "d1"}).json()
+
+    assert data["degraded"] is True
+    assert "大模型暂时不可用" in data["answer"]
+    assert "【CN112345678A 权利要求1】" in data["answer"]
+    rows = _rows(db_session, "d1")
+    assert [(r.role, r.status) for r in rows] == [("user", "failed")]   # 问题保存了，标记失败
+
+
+def test_llm_down_without_rag_returns_503_and_keeps_question(client, kb, llm_create, db_session):
+    llm_create.side_effect = _bad_request()
+    resp = client.post("/chat", json={"question": "你好", "session_id": "d2", "use_rag": False})
+    assert resp.status_code == 503
+    assert [(r.role, r.status) for r in _rows(db_session, "d2")] == [("user", "failed")]
+
+
+def test_empty_llm_content_is_not_saved_as_answer(client, kb, llm_create, db_session):
+    """D11：原来 content=None 会先写进数据库，再返回 500"""
+    kb([CLAIM])
+    llm_create.return_value = _reply(None)
+
+    resp = client.post("/chat", json={"question": "q", "session_id": "d3"})
+
+    assert resp.status_code == 200 and resp.json()["degraded"] is True
+    assert all(r.content is not None for r in _rows(db_session, "d3"))
+
+
+def test_default_session_id_when_not_provided(client, kb, llm_create):
     resp = client.post("/chat", json={"question": "问题"})
-
-    assert resp.status_code == 200
     assert resp.json()["session_id"] == "default"

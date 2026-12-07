@@ -1,0 +1,43 @@
+{
+  "description": "合成样例（虚构专利，仅用于检查评估流程能否跑通，不能作为任何效果结论）",
+  "corpus": [
+    {"publication_number": "CN000000001A", "path": "corpus/CN000000001A.txt", "doc_type": "patent"},
+    {"publication_number": "CN000000002A", "path": "corpus/CN000000002A.txt", "doc_type": "patent"}
+  ],
+  "items": [
+    {
+      "id": "A-001", "scenario": "A",
+      "query": "碳包覆磷酸铁锂正极材料的独立权利要求有哪些技术特征？",
+      "evidence": [{"publication_number": "CN000000001A", "claims": [1]}]
+    },
+    {
+      "id": "A-002", "scenario": "A",
+      "query": "镁的掺杂量是多少？",
+      "evidence": [{"publication_number": "CN000000001A", "claims": [4], "paragraphs": [7]}]
+    },
+    {
+      "id": "A-003", "scenario": "A",
+      "query": "隔膜在150℃下的热收缩率是多少？",
+      "evidence": [{"publication_number": "CN000000002A", "paragraphs": [3, 5]}]
+    },
+    {
+      "id": "A-004", "scenario": "A",
+      "query": "煅烧温度过低会有什么问题？",
+      "evidence": [{"publication_number": "CN000000001A", "paragraphs": [8]}]
+    },
+    {
+      "id": "B-001", "scenario": "B",
+      "query": "所述碳层由葡萄糖热解形成",
+      "filter_publication_number": "CN000000001A",
+      "evidence": [{"publication_number": "CN000000001A", "paragraphs": [5, 6]}],
+      "note": "模拟审查意见：权利要求3的附加特征被对比文件1第[0005]-[0006]段公开"
+    },
+    {
+      "id": "B-002", "scenario": "B",
+      "query": "陶瓷涂层包含氧化铝颗粒和粘结剂，涂层厚度为2-4μm",
+      "filter_publication_number": "CN000000002A",
+      "evidence": [{"publication_number": "CN000000002A", "paragraphs": [4]}],
+      "note": "模拟审查意见：特征被对比文件第[0004]段公开"
+    }
+  ]
+}
