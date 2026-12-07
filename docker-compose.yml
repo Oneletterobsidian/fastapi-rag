@@ -44,7 +44,9 @@ services:
       - shared_uploads:/app/shared_uploads
 
     environment:
-      # worker 现在还不读写数据库；第 2 天第 3 步给文档表更新处理状态时会用到
+      # 两个时间要配合（见 tasks.py）；做崩溃恢复实验时可以在命令行临时调小
+      - CELERY_VISIBILITY_TIMEOUT=${CELERY_VISIBILITY_TIMEOUT:-3600}
+      - DOC_STALE_MINUTES=${DOC_STALE_MINUTES:-30}
       - DATABASE_URL=postgresql+psycopg://${POSTGRES_USER:-rag}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-rag}
       - CELERY_BROKER_URL=redis://redis:6379/0
       - CELERY_RESULT_BACKEND=redis://redis:6379/0
@@ -84,7 +86,8 @@ services:
   # api和worker都通过网络请求访问它，而不是各自打开本地文件，
   # 从根本上避免多进程同时读写同一份文件导致的锁冲突/卡死问题
   chroma:
-    image: chromadb/chroma:latest
+    # 和 requirements.txt 里的客户端 chromadb==1.5.9 保持一致（D27：原来用 latest，服务端升级可能不兼容）
+    image: chromadb/chroma:1.5.9
     volumes:
       - chroma_data:/chroma/chroma
     restart: unless-stopped

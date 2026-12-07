@@ -37,9 +37,17 @@ celery_app.conf.update(
     task_reject_on_worker_lost=True,
     # 开启 acks_late 后，预取的消息在确认前一直被这个 worker 占着；每次只取一条
     worker_prefetch_multiplier=1,
+    # Redis 做 broker 时，取走但没确认的消息要过了可见性超时才会重新投递给别的 worker。
+    # worker 被 kill 后，任务最快也要等这么久才能恢复。它必须大于最长的任务执行时间，
+    # 否则任务还没跑完就会被重复投递。
+    broker_transport_options={
+        "visibility_timeout": int(os.getenv("CELERY_VISIBILITY_TIMEOUT", "3600")),
+    },
 )
 
-# 处于 processing 超过这么久，认为上一个 worker 已经死掉，允许重新抢占
+# 处于 processing 超过这么久，认为上一个 worker 已经死掉，允许重新抢占。
+# 要和上面的可见性超时配合：消息重新投递时，文档如果还没到这个时间，会被跳过，
+# 所以它应该不大于可见性超时，同时大于最长的任务执行时间。
 STALE_AFTER = timedelta(minutes=int(os.getenv("DOC_STALE_MINUTES", "30")))
 
 

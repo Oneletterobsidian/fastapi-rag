@@ -138,4 +138,14 @@ xxhash==3.7.0
 yarl==1.24.2
 zstandard==0.25.0
 celery==5.6.3
-redis==5.2.1
+# Pin Celery's own dependencies too: with only celery/redis pinned, pip pulled the latest
+# kombu (5.7.0), which needs redis>=6.4.0 and broke the worker at startup (VersionMismatch).
+# Keep this file ASCII-only: pip may decode it with the system locale (GBK on Chinese Windows).
+amqp==5.4.2
+billiard==4.3.2
+click-didyoumean==0.3.1
+click-plugins==1.1.1.2
+click-repl==0.4.1
+kombu==5.7.0
+vine==5.1.0
+redis==6.4.0

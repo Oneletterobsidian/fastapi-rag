@@ -18,7 +18,12 @@ COPY requirements.txt .
 # 关键优化：单独先装CPU-only版本的torch
 # 默认从PyPI装torch会连GPU（CUDA）版本一起装进来，体积能到几个GB
 # 这个项目只用torch做embedding推理，不需要GPU，装CPU版本能大幅减小镜像体积
-RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
+#
+# 版本号必须从 requirements.txt 里读（D30）：原来这里没写版本，装的是 CPU 源上的最新版
+# （实测是 2.15.0+cpu），和 requirements 里锁定的 torch==2.12.0 对不上，下一步 pip 就会从
+# PyPI 重新装带 CUDA 的 2.12.0，连带十几个 nvidia-* 包，镜像实测 10.7 GB。
+# 2.12.0+cpu 满足 ==2.12.0（本地版本标签 +cpu 不参与比较），下一步就不会再装 torch。
+RUN pip install --no-cache-dir "$(grep '^torch==' requirements.txt)" --index-url https://download.pytorch.org/whl/cpu
 
 # 再装其余依赖。因为torch已经装好且版本号匹配，这一步不会重复下载torch
 RUN pip install --no-cache-dir -r requirements.txt
