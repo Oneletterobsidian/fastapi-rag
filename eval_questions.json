@@ -1,0 +1,36 @@
+{
+  "answerable_questions": [
+    {"question": "云枢科技是哪一年成立的？", "expected_answer": "2019年"},
+    {"question": "云枢科技的总部在哪个城市？", "expected_answer": "杭州"},
+    {"question": "云枢科技的主打产品叫什么名字？", "expected_answer": "云枢文档助手"},
+    {"question": "云枢科技目前大约有多少名员工？", "expected_answer": "约120名员工"},
+    {"question": "云枢文档助手专业版的月费是多少？", "expected_answer": "99元/月"},
+    {"question": "云枢文档助手企业版起步价格是多少，是怎么计费的？", "expected_answer": "499元/月起，按坐席数量计费"},
+    {"question": "云枢科技已经服务了多少家企业客户？", "expected_answer": "超过3000家"},
+    {"question": "云枢文档助手免费版需要付费吗？", "expected_answer": "免费版不收费"},
+    {"question": "云枢科技的技术支持渠道有哪些？", "expected_answer": "工单系统和在线客服"},
+    {"question": "在线客服的工作时间是什么时候？", "expected_answer": "工作日9:00至18:00"},
+    {"question": "专业版用户提交工单后，官方承诺多久内响应？", "expected_answer": "4小时内"},
+    {"question": "企业版用户的工单响应SLA是多久？", "expected_answer": "1小时内"},
+    {"question": "首次购买付费版本后，多少天内可以申请全额退款？", "expected_answer": "7天内"},
+    {"question": "超过7天之后还能申请退款吗？", "expected_answer": "不支持退款"},
+    {"question": "用户数据多久备份一次？", "expected_answer": "每日自动备份"},
+    {"question": "备份数据会保留多少天？", "expected_answer": "30天"},
+    {"question": "云枢文档助手支持哪些文件格式的上传？", "expected_answer": "PDF、Word（.docx）、Excel（.xlsx）、纯文本"},
+    {"question": "免费版上传单个文件的大小上限是多少？", "expected_answer": "50MB"},
+    {"question": "专业版和企业版分别支持多大的单文件上传？", "expected_answer": "专业版500MB，企业版2GB"},
+    {"question": "企业版是否支持私有化部署？", "expected_answer": "支持，但需要额外采购私有化部署服务包"}
+  ],
+  "unanswerable_questions": [
+    {"question": "云枢科技的创始人平时喜欢吃什么口味的菜？"},
+    {"question": "云枢文档助手提供哪些编程语言的SDK供开发者集成？"},
+    {"question": "云枢科技的股票代码是多少？在哪个交易所上市？"},
+    {"question": "云枢文档助手在苹果App Store上的用户评分是多少？"},
+    {"question": "云枢科技现任CEO叫什么名字？"},
+    {"question": "云枢文档助手的界面支持哪些语言，比如日语或韩语？"},
+    {"question": "云枢科技有没有海外分公司？分布在哪些国家？"},
+    {"question": "云枢文档助手的手机App是什么时候上线的？"},
+    {"question": "云枢科技上一轮融资金额是多少，投资方是谁？"},
+    {"question": "云枢文档助手跟钉钉、飞书这些第三方平台有没有集成？"}
+  ]
+}

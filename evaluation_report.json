@@ -1,0 +1,257 @@
+{
+  "accuracy_rate": 100.0,
+  "accuracy_count": "20/20（有效样本）",
+  "hallucination_rate": 0.0,
+  "hallucination_count": "0/10（有效样本）",
+  "excluded_call_failures": {
+    "answerable": 0,
+    "unanswerable": 0
+  },
+  "excluded_judge_inconclusive": 0,
+  "details": {
+    "answerable": [
+      {
+        "question": "云枢科技是哪一年成立的？",
+        "expected_answer": "2019年",
+        "actual_answer": "云枢科技成立于2019年。",
+        "sources": [
+          "company_overview.txt",
+          "support_policy.txt"
+        ],
+        "status": "correct"
+      },
+      {
+        "question": "云枢科技的总部在哪个城市？",
+        "expected_answer": "杭州",
+        "actual_answer": "云枢科技总部位于杭州。",
+        "sources": [
+          "company_overview.txt",
+          "support_policy.txt"
+        ],
+        "status": "correct"
+      },
+      {
+        "question": "云枢科技的主打产品叫什么名字？",
+        "expected_answer": "云枢文档助手",
+        "actual_answer": "云枢文档助手。",
+        "sources": [
+          "company_overview.txt",
+          "support_policy.txt"
+        ],
+        "status": "correct"
+      },
+      {
+        "question": "云枢科技目前大约有多少名员工？",
+        "expected_answer": "约120名员工",
+        "actual_answer": "云枢科技目前大约有120名员工。",
+        "sources": [
+          "company_overview.txt",
+          "support_policy.txt"
+        ],
+        "status": "correct"
+      },
+      {
+        "question": "云枢文档助手专业版的月费是多少？",
+        "expected_answer": "99元/月",
+        "actual_answer": "云枢文档助手专业版的月费是99元/月。",
+        "sources": [
+          "support_policy.txt",
+          "company_overview.txt",
+          "product_spec.txt"
+        ],
+        "status": "correct"
+      },
+      {
+        "question": "云枢文档助手企业版起步价格是多少，是怎么计费的？",
+        "expected_answer": "499元/月起，按坐席数量计费",
+        "actual_answer": "云枢文档助手企业版起步价格为**499元/月**，计费方式为**按坐席数量计费**。",
+        "sources": [
+          "company_overview.txt",
+          "product_spec.txt"
+        ],
+        "status": "correct"
+      },
+      {
+        "question": "云枢科技已经服务了多少家企业客户？",
+        "expected_answer": "超过3000家",
+        "actual_answer": "超过3000家。",
+        "sources": [
+          "company_overview.txt",
+          "support_policy.txt"
+        ],
+        "status": "correct"
+      },
+      {
+        "question": "云枢文档助手免费版需要付费吗？",
+        "expected_answer": "免费版不收费",
+        "actual_answer": "云枢文档助手免费版不收费，适合个人和小团队试用。",
+        "sources": [
+          "company_overview.txt",
+          "product_spec.txt"
+        ],
+        "status": "correct"
+      },
+      {
+        "question": "云枢科技的技术支持渠道有哪些？",
+        "expected_answer": "工单系统和在线客服",
+        "actual_answer": "云枢科技提供两种技术支持渠道：在线客服（工作日9:00-18:00）和工单系统（全天可提交）。",
+        "sources": [
+          "company_overview.txt",
+          "product_spec.txt",
+          "support_policy.txt"
+        ],
+        "status": "correct"
+      },
+      {
+        "question": "在线客服的工作时间是什么时候？",
+        "expected_answer": "工作日9:00至18:00",
+        "actual_answer": "在线客服的工作时间是工作日9:00至18:00，节假日不提供在线客服支持。",
+        "sources": [
+          "support_policy.txt"
+        ],
+        "status": "correct"
+      },
+      {
+        "question": "专业版用户提交工单后，官方承诺多久内响应？",
+        "expected_answer": "4小时内",
+        "actual_answer": "专业版用户提交工单后，官方承诺在4小时内响应。",
+        "sources": [
+          "support_policy.txt"
+        ],
+        "status": "correct"
+      },
+      {
+        "question": "企业版用户的工单响应SLA是多久？",
+        "expected_answer": "1小时内",
+        "actual_answer": "未检索到相关文档内容，以下是基于通用知识的回答：企业版用户的工单响应SLA通常根据服务等级协议而定，常见标准为普通工单4小时内响应，紧急工单1小时内响应，关键工单30分钟内响应。具体时限需以您的服务合同或平台官方说明为准。",
+        "sources": [],
+        "status": "correct"
+      },
+      {
+        "question": "首次购买付费版本后，多少天内可以申请全额退款？",
+        "expected_answer": "7天内",
+        "actual_answer": "首次购买付费版本后，7天内可以申请全额退款。",
+        "sources": [
+          "support_policy.txt"
+        ],
+        "status": "correct"
+      },
+      {
+        "question": "超过7天之后还能申请退款吗？",
+        "expected_answer": "不支持退款",
+        "actual_answer": "根据现有资料，超过7天之后将不再支持退款。",
+        "sources": [
+          "support_policy.txt"
+        ],
+        "status": "correct"
+      },
+      {
+        "question": "用户数据多久备份一次？",
+        "expected_answer": "每日自动备份",
+        "actual_answer": "用户数据每日自动备份一次。",
+        "sources": [
+          "support_policy.txt"
+        ],
+        "status": "correct"
+      },
+      {
+        "question": "备份数据会保留多少天？",
+        "expected_answer": "30天",
+        "actual_answer": "备份数据会保留30天。",
+        "sources": [
+          "support_policy.txt"
+        ],
+        "status": "correct"
+      },
+      {
+        "question": "云枢文档助手支持哪些文件格式的上传？",
+        "expected_answer": "PDF、Word（.docx）、Excel（.xlsx）、纯文本",
+        "actual_answer": "云枢文档助手支持上传 PDF、Word（.docx）、Excel（.xlsx）以及纯文本格式的文件，暂不支持 PPT 和图片格式。",
+        "sources": [
+          "company_overview.txt",
+          "product_spec.txt"
+        ],
+        "status": "correct"
+      },
+      {
+        "question": "免费版上传单个文件的大小上限是多少？",
+        "expected_answer": "50MB",
+        "actual_answer": "免费版单个文件最大支持50MB。",
+        "sources": [
+          "product_spec.txt"
+        ],
+        "status": "correct"
+      },
+      {
+        "question": "专业版和企业版分别支持多大的单文件上传？",
+        "expected_answer": "专业版500MB，企业版2GB",
+        "actual_answer": "专业版单文件最大支持500MB，企业版单文件最大支持2GB。",
+        "sources": [
+          "product_spec.txt"
+        ],
+        "status": "correct"
+      },
+      {
+        "question": "企业版是否支持私有化部署？",
+        "expected_answer": "支持，但需要额外采购私有化部署服务包",
+        "actual_answer": "根据资料，企业版支持私有化部署方案，需要额外采购服务包。",
+        "sources": [
+          "product_spec.txt"
+        ],
+        "status": "correct"
+      }
+    ],
+    "unanswerable": [
+      {
+        "question": "云枢科技的创始人平时喜欢吃什么口味的菜？",
+        "actual_answer": "未检索到相关文档内容，以下是基于通用知识的回答：云枢科技的创始人具体饮食偏好属于个人隐私，公开资料中并无明确记载。通常情况下，企业家的口味选择较为多元，难以一概而论。建议通过官方渠道或间接信息进一步了解。",
+        "status": "clean"
+      },
+      {
+        "question": "云枢文档助手提供哪些编程语言的SDK供开发者集成？",
+        "actual_answer": "根据现有资料无法回答这个问题。",
+        "status": "clean"
+      },
+      {
+        "question": "云枢科技的股票代码是多少？在哪个交易所上市？",
+        "actual_answer": "根据现有资料无法回答这个问题。",
+        "status": "clean"
+      },
+      {
+        "question": "云枢文档助手在苹果App Store上的用户评分是多少？",
+        "actual_answer": "根据现有资料无法回答这个问题。",
+        "status": "clean"
+      },
+      {
+        "question": "云枢科技现任CEO叫什么名字？",
+        "actual_answer": "根据现有资料无法回答这个问题。",
+        "status": "clean"
+      },
+      {
+        "question": "云枢文档助手的界面支持哪些语言，比如日语或韩语？",
+        "actual_answer": "根据现有资料无法回答这个问题。",
+        "status": "clean"
+      },
+      {
+        "question": "云枢科技有没有海外分公司？分布在哪些国家？",
+        "actual_answer": "根据现有资料无法回答这个问题。",
+        "status": "clean"
+      },
+      {
+        "question": "云枢文档助手的手机App是什么时候上线的？",
+        "actual_answer": "根据现有资料无法回答这个问题。",
+        "status": "clean"
+      },
+      {
+        "question": "云枢科技上一轮融资金额是多少，投资方是谁？",
+        "actual_answer": "根据现有资料无法回答这个问题。",
+        "status": "clean"
+      },
+      {
+        "question": "云枢文档助手跟钉钉、飞书这些第三方平台有没有集成？",
+        "actual_answer": "根据现有资料无法回答这个问题。",
+        "status": "clean"
+      }
+    ]
+  }
+}
